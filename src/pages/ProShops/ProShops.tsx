@@ -98,7 +98,10 @@ export default function ProShops() {
           <h1 style={s.title}>debbit Pro customers</h1>
           <p style={s.subtitle}>Every Pro customer: who they are, whether they have paid, how they use debbit, AI and server health. Shop figures are counts, not records; nothing here changes a shop.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => void load()}>🔄 Refresh</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-primary" onClick={() => navigate('/pro/new')}>＋ New business</button>
+          <button className="btn btn-ghost" onClick={() => void load()}>🔄 Refresh</button>
+        </div>
       </div>
 
       <ProConnection result={link} />

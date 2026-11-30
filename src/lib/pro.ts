@@ -120,3 +120,30 @@ export const STAGE_TEXT: Record<string, { label: string; variant: PaidState['var
 }
 export const CONSENT_TEXT: Record<string, string> = { not_asked: 'Not asked yet', asked: 'Asked, waiting', agreed: 'Agreed', refused: 'Said no' }
 export const NOTE_KIND_TEXT: Record<string, string> = { note: 'Note', call: 'Call', visit: 'Visit', email: 'Email', issue: 'Issue', training: 'Training' }
+
+// New business jobs, through the admin-pro-onboard Edge Function (super_admins checked there). The VPS worker runs each one.
+export type ProJobStep = { step: string; state: string; error?: string }
+export type ProBusinessJob = { id: string; shop_id: string; status: 'queued' | 'running' | 'done' | 'failed'; steps: ProJobStep[]; error: string | null
+  details: { name: string; country: string; kind: string; owner_email: string; owner_name: string; tax_id: string; ai: boolean; offers?: string[] }
+  registry: { site: string } | null; link_waiting: boolean; link_seen_by: string | null; link_seen_at: string | null; attempts: number
+  created_by: string; created_at: string; claimed_at: string | null; finished_at: string | null }
+
+export async function callProOnboard<T>(body: Record<string, unknown>): Promise<BillingResult<T>> {
+  try {
+    const { data, error } = await supabase.functions.invoke<{ ok?: boolean; error?: string; notReady?: boolean } & T>('admin-pro-onboard', { body })
+    if (error || !data?.ok) {
+      let message = data?.error
+      const ctx = (error as { context?: Response } | null)?.context
+      if (!message && ctx && typeof ctx.json === 'function') message = await ctx.json().then((b: { error?: string }) => b?.error).catch(() => undefined)
+      return { ok: false, error: message || error?.message || 'Could not reach the New business service', notReady: !!data?.notReady }
+    }
+    return { ok: true, data: data as T }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Could not reach the New business service' }
+  }
+}
+
+/** A business id from its name: lowercase words joined by hyphens, at most 40 characters. */
+export function idFromName(name: string): string {
+  return name.normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '')
+}

@@ -17,6 +17,7 @@ import Telemetry from './pages/Telemetry/Telemetry'
 import SyncHealth from './pages/SyncHealth/SyncHealth'
 import Billing from './pages/Billing/Billing'
 import ProShops from './pages/ProShops/ProShops'
+import ProNewBusiness from './pages/ProNewBusiness/ProNewBusiness'
 import ProShopDetail from './pages/ProShopDetail/ProShopDetail'
 import OldOsOr from './components/molecules/OldOsNotice'
 import ProBusinesses from './pages/ProViews/ProBusinesses'
@@ -113,6 +114,7 @@ function ProtectedLayout() {
         <Route path="/sync"           element={<OldOsOr pro={<ProSiteHealth />}><SyncHealth /></OldOsOr>} />
         <Route path="/billing"        element={<OldOsOr pro={<ProBillingAll />}><Billing /></OldOsOr>} />
         <Route path="/pro"            element={<ProShops />} />
+        <Route path="/pro/new"        element={<ProNewBusiness />} />
         <Route path="/pro/:id"        element={<ProShopDetail />} />
         <Route path="*"               element={<Navigate to="/" replace />} />
       </Routes>
