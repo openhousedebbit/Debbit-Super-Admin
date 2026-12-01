@@ -64,7 +64,7 @@ export default function TopHeader() {
         <div style={topHeaderStyles.roleWrapper}>
           <span>VIEWING AS</span>
           <div style={topHeaderStyles.roleBadge}>
-            Super Admin - God mode ▾
+            Super Admin
           </div>
         </div>
 
@@ -78,7 +78,7 @@ export default function TopHeader() {
               <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', textTransform: 'capitalize' }}>
                 {name}
               </div>
-              <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>debbit OS</div>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Super Admin</div>
             </div>
             <div style={topHeaderStyles.userAvatar}>
               {initials}
@@ -112,6 +112,13 @@ export default function TopHeader() {
                 </div>
               </div>
 
+              <a
+                className="btn btn-ghost btn-sm"
+                href="/password"
+                style={{ width: '100%', textAlign: 'left', padding: '6px 8px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', marginBottom: '4px' }}
+              >
+                Change password
+              </a>
               <button
                 className="btn btn-ghost btn-sm"
                 onClick={handleLogout}

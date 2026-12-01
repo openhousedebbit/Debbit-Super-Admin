@@ -1,15 +1,15 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 
-// The debbit Supabase project (the single canonical one — see docs/SUPABASE.md in the main repo).
+// Super Admin's own Supabase project (FINFLOW organisation, set up 1 Dec 2026). Not debbit Go's project.
 // The anon key is PUBLIC by design (it ships in every page's JavaScript; row-level security is what
 // protects the data), so a built-in copy is safe. It is only used when the configured value is
 // missing or malformed — e.g. someone pasted the masked "eyJhbGci•••••" text from a dashboard into
 // the host's environment variables, which silently breaks every request.
-const BUILTIN_URL = 'https://pzhwkjrznchbjdsdofsp.supabase.co'
+const BUILTIN_URL = 'https://cajsxfxpxppevfkxaxdt.supabase.co'
 const BUILTIN_ANON_KEY = [
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
-  'eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6aHdranJ6bmNoYmpkc2RvZnNwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU0MjYyOTgsImV4cCI6MjEwMTAwMjI5OH0',
-  'CeOeJO3TCqhVO0SqxdbuZxjOQRDT7zFQGhIXhmWgIl8',
+  'eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNhanN4ZnhweHBwZXZma3hheGR0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1NjUxNjksImV4cCI6MjA4ODE0MTE2OX0',
+  'dEWj-XOg8NRAKfCLAFA1TgTrNzA5_EMTjkVzQsHlIcs',
 ].join('.')
 
 const JWT_RE = /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/

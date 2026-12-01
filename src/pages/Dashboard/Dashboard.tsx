@@ -3,6 +3,8 @@ import { supabase } from '../../lib/supabase'
 import StatCard from '../../components/molecules/StatCard'
 import { dashboardStyles } from './Dashboard.styles'
 import ProSummary from './ProSummary'
+import { useNavigate } from 'react-router-dom'
+import { oldOsConnected } from '../../components/molecules/OldOsNotice'
 
 interface SalesRow {
   sale_date: string
@@ -27,7 +29,35 @@ function fmt(n: number) {
   return n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+// debbit Pro home: the Pro summary and the two things a super admin does most, with nothing from the old debbit OS tables.
+function ProHome() {
+  const navigate = useNavigate()
+  const h = new Date().getHours()
+  return (
+    <div className="fade-in">
+      <div style={dashboardStyles.headerRow}>
+        <div>
+          <h1 style={dashboardStyles.title}>{`Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}`}</h1>
+          <p style={dashboardStyles.subtitle}>
+            {new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · every debbit Pro customer at a glance.
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button className="btn btn-primary" onClick={() => navigate('/pro/new')}>➕ New business</button>
+          <button className="btn btn-ghost" onClick={() => navigate('/telemetry')}>📈 Usage</button>
+          <button className="btn btn-ghost" onClick={() => navigate('/team')}>🛡️ Team</button>
+        </div>
+      </div>
+      <ProSummary />
+    </div>
+  )
+}
+
 export default function Dashboard() {
+  return oldOsConnected ? <OldOsDashboard /> : <ProHome />
+}
+
+function OldOsDashboard() {
   const [filterPeriod, setFilterPeriod] = useState<'Today' | 'Week' | 'Month'>('Today')
   const [viewMode, setViewMode]         = useState<'Pulse' | 'Full'>('Pulse')
   const [salesChart, setSalesChart]     = useState<SalesRow[]>([])

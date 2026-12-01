@@ -147,3 +147,21 @@ export async function callProOnboard<T>(body: Record<string, unknown>): Promise<
 export function idFromName(name: string): string {
   return name.normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '')
 }
+
+// The team who can sign in to this panel, through the admin-team Edge Function (super_admins checked there).
+export type TeamMember = { id: string; email: string; full_name: string | null; is_active: boolean; added_by: string | null; created_at: string; last_seen_at: string | null; must_change_password: boolean }
+
+export async function callTeam<T>(body: Record<string, unknown>): Promise<BillingResult<T>> {
+  try {
+    const { data, error } = await supabase.functions.invoke<{ ok?: boolean; error?: string } & T>('admin-team', { body })
+    if (error || !data?.ok) {
+      let message = data?.error
+      const ctx = (error as { context?: Response } | null)?.context
+      if (!message && ctx && typeof ctx.json === 'function') message = await ctx.json().then((b: { error?: string }) => b?.error).catch(() => undefined)
+      return { ok: false, error: message || error?.message || 'Could not reach the team list' }
+    }
+    return { ok: true, data: data as T }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Could not reach the team list' }
+  }
+}

@@ -23,9 +23,17 @@ const NAV: NavItem[] = [
   { to: '/pro',         label: 'Pro customers', subtitle: 'debbit Pro (ERPNext)', icon: '🏪' },
 ]
 
-// With the old debbit OS pages off, these menus show debbit Pro (pages/ProViews), so their subtitles say so and the OS counts are skipped.
-const PRO_SUBTITLE: Record<string, string> = { '/businesses': 'Pro businesses', '/users': 'People in Pro shops', '/telemetry': 'Usage and AI work',
-  '/sync': 'Site health and backups', '/billing': 'Paid or not' }
+// The menu for debbit Pro (the old debbit OS pages off): customers first, then adding a business, usage, money and the team.
+const PRO_NAV: NavItem[] = [
+  { to: '/',            label: 'Today',          subtitle: 'Platform at a glance',      icon: '🏠' },
+  { to: '/pro',         label: 'Customers',      subtitle: 'Every Pro business',        icon: '🏪' },
+  { to: '/pro/new',     label: 'New business',   subtitle: 'Add a customer and owner',  icon: '➕' },
+  { to: '/users',       label: 'People',         subtitle: 'Who signs in to each shop', icon: '👥' },
+  { to: '/telemetry',   label: 'Usage',          subtitle: 'Activity and AI per customer', icon: '📈' },
+  { to: '/sync',        label: 'Site health',    subtitle: 'Disk, backups, errors',     icon: '🩺' },
+  { to: '/billing',     label: 'Billing',        subtitle: 'Paid or not',               icon: '💳' },
+  { to: '/team',        label: 'Team',           subtitle: 'Who can sign in here',      icon: '🛡️' },
+]
 
 export default function Sidebar() {
   const [businessCount, setBusinessCount] = useState<number | null>(null)
@@ -47,8 +55,7 @@ export default function Sidebar() {
     if (oldOsConnected) fetchCounts()
   }, [])
 
-  const navWithBadges = NAV.map(item => {
-    if (!oldOsConnected) return PRO_SUBTITLE[item.to] ? { ...item, subtitle: PRO_SUBTITLE[item.to] } : item
+  const navWithBadges = oldOsConnected ? [...NAV, PRO_NAV[PRO_NAV.length - 1]].map(item => {
     if (item.to === '/businesses') {
       return { ...item, badge: businessCount !== null ? `${businessCount} active` : '…' }
     }
@@ -56,7 +63,7 @@ export default function Sidebar() {
       return { ...item, badge: userCount !== null ? String(userCount) : '…' }
     }
     return item
-  })
+  }) : PRO_NAV
 
   return (
     <nav style={sidebarStyles.sidebar}>
@@ -67,7 +74,7 @@ export default function Sidebar() {
           <NavLink
             key={to}
             to={to}
-            end={to === '/'}
+            end={to === '/' || to === '/pro'}
             style={({ isActive }) => ({
               ...sidebarStyles.link,
               background: isActive ? 'var(--purple-bg)' : 'transparent',

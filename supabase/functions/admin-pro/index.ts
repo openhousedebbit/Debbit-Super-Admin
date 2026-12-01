@@ -29,11 +29,12 @@ Deno.serve(async (req: Request) => {
     return json({ ok: false, error: err.message }, err.status ?? 500)
   }
 
-  const base = (Deno.env.get('PRO_GATEWAY_URL') ?? '').trim().replace(/\/+$/, '')
+  // The live Pro gateway on Render unless PRO_GATEWAY_URL says otherwise; the key is always a secret.
+  const base = (Deno.env.get('PRO_GATEWAY_URL') || 'https://pro-gateway.onrender.com').trim().replace(/\/+$/, '')
   const key = (Deno.env.get('PRO_ADMIN_KEY') ?? '').trim()
   // HTTPS only; plain http only to this machine, for local testing.
   if (!/^(https:\/\/[A-Za-z0-9.-]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(base) || key.length < 32) {
-    return json({ ok: false, notConnected: true, step: 'secrets', error: 'debbit Pro is not connected yet. Set PRO_GATEWAY_URL and PRO_ADMIN_KEY in this project\'s Edge Function secrets.' }, 200)
+    return json({ ok: false, notConnected: true, step: 'secrets', error: 'debbit Pro is not connected yet. Set PRO_ADMIN_KEY (the gateway\'s DEBBIT_ADMIN_KEY) in this project\'s Edge Function secrets.' }, 200)
   }
 
   const body = await req.json().catch(() => ({}))

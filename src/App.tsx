@@ -1,5 +1,5 @@
-import React, { Component, ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
+import React, { Component, ReactNode, useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { isMissingConfig, envUrl, envAnonKey } from './lib/supabase'
 
@@ -9,6 +9,9 @@ import MainLayout from './components/templates/MainLayout/MainLayout'
 // Pages
 import Login from './pages/Login/Login'
 import ResetPassword from './pages/Login/ResetPassword'
+import ChangePassword from './pages/Login/ChangePassword'
+import Team from './pages/Team/Team'
+import { callTeam } from './lib/pro'
 import Dashboard from './pages/Dashboard/Dashboard'
 import Businesses from './pages/Businesses/Businesses'
 import BusinessDetail from './pages/BusinessDetail/BusinessDetail'
@@ -89,6 +92,17 @@ VITE_SUPABASE_ANON_KEY=${currentKey}`}
 
 function ProtectedLayout() {
   const { session, isSuperAdmin, checking } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+  // Someone added from the Team page signs in with a one-time password and must choose their own before anything else.
+  const [mustChange, setMustChange] = useState<boolean | null>(null)
+  const email = session?.user?.email
+  useEffect(() => {
+    if (!email || !isSuperAdmin) return
+    let live = true
+    void callTeam<{ must_change_password: boolean }>({ op: 'me' }).then(r => { if (live) setMustChange(r.ok ? r.data.must_change_password : false) })
+    return () => { live = false }
+  }, [email, isSuperAdmin])
 
   if (checking) {
     return (
@@ -103,6 +117,9 @@ function ProtectedLayout() {
     return <Navigate to="/login" replace />
   }
 
+  if (mustChange) return <ChangePassword firstTime onDone={() => setMustChange(false)} />
+  if (location.pathname === '/password') return <ChangePassword firstTime={false} onDone={() => navigate('/')} />
+
   return (
     <MainLayout>
       <Routes>
@@ -116,6 +133,7 @@ function ProtectedLayout() {
         <Route path="/pro"            element={<ProShops />} />
         <Route path="/pro/new"        element={<ProNewBusiness />} />
         <Route path="/pro/:id"        element={<ProShopDetail />} />
+        <Route path="/team"           element={<Team />} />
         <Route path="*"               element={<Navigate to="/" replace />} />
       </Routes>
     </MainLayout>
