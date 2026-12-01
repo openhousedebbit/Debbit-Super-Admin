@@ -35,18 +35,7 @@ export default function TopHeader() {
       <div style={topHeaderStyles.logoContainer}>
         <DebbitLogo size="sm" showBadge={false} />
       </div>
-
-      {/* Center Command Search Bar (⌘K) */}
-      <div className="search-box">
-        <span>🔍</span>
-        <input
-          className="search-input"
-          placeholder="Search anything — or jump to any tool..."
-        />
-        <span style={topHeaderStyles.searchShortcut}>
-          ⌘K
-        </span>
-      </div>
+      <div style={{ flex: 1 }} />
 
       {/* Right Controls */}
       <div style={topHeaderStyles.controlsRow}>
