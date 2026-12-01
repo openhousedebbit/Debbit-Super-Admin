@@ -6,7 +6,7 @@ import StatCard from '../../components/molecules/StatCard'
 import StatusBadge from '../../components/atoms/StatusBadge'
 import { ColumnDef, ProCustomer, ProPerson, ProRecentDoc, ProShopDetail as Detail, ProSnapshot, ProSubscription, SuperAdminLogEntry } from '../../types'
 import AiWorkCard from '../../components/molecules/AiWorkCard'
-import { CONSENT_TEXT, PROBLEM_TEXT, ago, callPro, callProBilling, callProCrm, estimateUsd, fmt } from '../../lib/pro'
+import { CONSENT_TEXT, PROBLEM_TEXT, ago, callPro, clearProCache, callProBilling, callProCrm, estimateUsd, fmt } from '../../lib/pro'
 import { attentionFor } from '../../lib/proAttention'
 import { billingStyles as s } from '../Billing/Billing.styles'
 import ProPayments from './ProPayments'
@@ -107,7 +107,7 @@ export default function ProShopDetail() {
             {d?.gateway?.ai ? <> · <StatusBadge variant="purple">AI on</StatusBadge></> : null}
           </p>
         </div>
-        <button className="btn btn-primary" onClick={() => void load()}>🔄 Refresh</button>
+        <button className="btn btn-primary" onClick={() => { clearProCache(); void load() }}>🔄 Refresh</button>
       </div>
 
       {error && <div className="card" style={{ marginBottom: 20, borderLeft: '4px solid var(--red)', fontSize: 13 }}>⚠️ {error}</div>}

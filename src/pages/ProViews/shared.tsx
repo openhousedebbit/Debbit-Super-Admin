@@ -1,6 +1,6 @@
 import { ReactNode, useCallback, useEffect, useState } from 'react'
 import { ProShopDetail, ProShopRow } from '../../types'
-import { callPro } from '../../lib/pro'
+import { callPro, clearProCache } from '../../lib/pro'
 import { billingStyles as s } from '../Billing/Billing.styles'
 
 // The Businesses, Users, Usage, Health and Billing pages for debbit Pro. Everything is read through the same read-only Pro feed as
@@ -39,7 +39,7 @@ export function ProPage({ title, subtitle, onRefresh, error, children }: { title
           <h1 style={s.title}>{title}</h1>
           <p style={s.subtitle}>{subtitle}</p>
         </div>
-        <button className="btn btn-primary" onClick={onRefresh}>🔄 Refresh</button>
+        <button className="btn btn-primary" onClick={() => { clearProCache(); onRefresh() }}>🔄 Refresh</button>
       </div>
       {error && <div className="card" style={{ marginBottom: 20, borderLeft: '4px solid var(--amber, #d97706)', fontSize: 13 }}>ℹ️ {error} The Connection card on Pro shops says what is missing.</div>}
       {children}

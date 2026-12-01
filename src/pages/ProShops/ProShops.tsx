@@ -5,7 +5,7 @@ import StatCard from '../../components/molecules/StatCard'
 import StatusBadge from '../../components/atoms/StatusBadge'
 import ProConnection from '../../components/molecules/ProConnection'
 import { ColumnDef, ProCustomer, ProHealth, ProShopRow, ProSubscription } from '../../types'
-import { PROBLEM_TEXT, PaidState, ProResult, STAGE_TEXT, ago, callPro, callProBilling, callProCrm, fmt, paidState } from '../../lib/pro'
+import { PROBLEM_TEXT, PaidState, ProResult, STAGE_TEXT, ago, callPro, clearProCache, callProBilling, callProCrm, fmt, paidState } from '../../lib/pro'
 import { Attention, attentionFor } from '../../lib/proAttention'
 import { billingStyles as s } from '../Billing/Billing.styles'
 
@@ -100,7 +100,7 @@ export default function ProShops() {
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn btn-primary" onClick={() => navigate('/pro/new')}>＋ New business</button>
-          <button className="btn btn-ghost" onClick={() => void load()}>🔄 Refresh</button>
+          <button className="btn btn-ghost" onClick={() => { clearProCache(); void load() }}>🔄 Refresh</button>
         </div>
       </div>
 

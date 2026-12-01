@@ -1,4 +1,4 @@
-import React, { Component, ReactNode, useEffect, useState } from 'react'
+import React, { Component, ReactNode, Suspense, lazy, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { isMissingConfig, envUrl, envAnonKey } from './lib/supabase'
@@ -10,24 +10,24 @@ import MainLayout from './components/templates/MainLayout/MainLayout'
 import Login from './pages/Login/Login'
 import ResetPassword from './pages/Login/ResetPassword'
 import ChangePassword from './pages/Login/ChangePassword'
-import Team from './pages/Team/Team'
+const Team = lazy(() => import('./pages/Team/Team'))
 import { callTeam } from './lib/pro'
-import Dashboard from './pages/Dashboard/Dashboard'
-import Businesses from './pages/Businesses/Businesses'
-import BusinessDetail from './pages/BusinessDetail/BusinessDetail'
-import Users from './pages/Users/Users'
-import Telemetry from './pages/Telemetry/Telemetry'
-import SyncHealth from './pages/SyncHealth/SyncHealth'
-import Billing from './pages/Billing/Billing'
-import ProShops from './pages/ProShops/ProShops'
-import ProNewBusiness from './pages/ProNewBusiness/ProNewBusiness'
-import ProShopDetail from './pages/ProShopDetail/ProShopDetail'
+const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard'))
+const Businesses = lazy(() => import('./pages/Businesses/Businesses'))
+const BusinessDetail = lazy(() => import('./pages/BusinessDetail/BusinessDetail'))
+const Users = lazy(() => import('./pages/Users/Users'))
+const Telemetry = lazy(() => import('./pages/Telemetry/Telemetry'))
+const SyncHealth = lazy(() => import('./pages/SyncHealth/SyncHealth'))
+const Billing = lazy(() => import('./pages/Billing/Billing'))
+const ProShops = lazy(() => import('./pages/ProShops/ProShops'))
+const ProNewBusiness = lazy(() => import('./pages/ProNewBusiness/ProNewBusiness'))
+const ProShopDetail = lazy(() => import('./pages/ProShopDetail/ProShopDetail'))
 import OldOsOr from './components/molecules/OldOsNotice'
-import ProBusinesses from './pages/ProViews/ProBusinesses'
-import ProUsers from './pages/ProViews/ProUsers'
-import ProUsage from './pages/ProViews/ProUsage'
-import ProSiteHealth from './pages/ProViews/ProSiteHealth'
-import ProBillingAll from './pages/ProViews/ProBillingAll'
+const ProBusinesses = lazy(() => import('./pages/ProViews/ProBusinesses'))
+const ProUsers = lazy(() => import('./pages/ProViews/ProUsers'))
+const ProUsage = lazy(() => import('./pages/ProViews/ProUsage'))
+const ProSiteHealth = lazy(() => import('./pages/ProViews/ProSiteHealth'))
+const ProBillingAll = lazy(() => import('./pages/ProViews/ProBillingAll'))
 
 // ─── Error Boundary ───────────────────────────────────────────────────────────
 
@@ -122,6 +122,8 @@ function ProtectedLayout() {
 
   return (
     <MainLayout>
+      {/* Each page loads on first visit, so the panel opens fast; the charts library only loads on a customer's page. */}
+      <Suspense fallback={<div style={{ padding: 40, display: 'flex', justifyContent: 'center' }}><div className="spinner" /></div>}>
       <Routes>
         <Route path="/"               element={<Dashboard />} />
         <Route path="/businesses"     element={<OldOsOr pro={<ProBusinesses />}><Businesses /></OldOsOr>} />
@@ -136,6 +138,7 @@ function ProtectedLayout() {
         <Route path="/team"           element={<Team />} />
         <Route path="*"               element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </MainLayout>
   )
 }
