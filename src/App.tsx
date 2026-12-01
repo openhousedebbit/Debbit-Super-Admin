@@ -91,7 +91,9 @@ VITE_SUPABASE_ANON_KEY=${currentKey}`}
 // ─── Protected Layout (Atomic MainLayout Wrapper) ─────────────────────────────
 
 function ProtectedLayout() {
-  const { session, isSuperAdmin, checking } = useAuth()
+  const { session, isSuperAdmin, checking: checkingAuth } = useAuth()
+  // Once you are let in, a later check never swaps the page for the spinner (that would throw away the page and what you typed).
+  const checking = checkingAuth && !isSuperAdmin
   const location = useLocation()
   const navigate = useNavigate()
   // Someone added from the Team page signs in with a one-time password and must choose their own before anything else.

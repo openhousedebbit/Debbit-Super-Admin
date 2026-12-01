@@ -3,6 +3,7 @@ import {
   useContext,
   useEffect,
   useState,
+  useRef,
   ReactNode,
 } from 'react'
 import { Session } from '@supabase/supabase-js'
@@ -27,6 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isSuperAdmin, setIsSuperAdmin] = useState(false)
   const [checking, setChecking]         = useState(true)
   const [recovering, setRecovering]     = useState(() => openedFromResetLink || !!resetLinkError)
+  // The email whose allowlist check has run (or is running), so a returning browser tab doesn't run it again.
+  const checkedEmail = useRef<string | null>(null)
 
   useEffect(() => {
     if (isMissingConfig) {
@@ -40,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(({ data: { session } }) => {
         setSession(session)
         if (session?.user?.email) {
-          void checkSuperAdmin(session.user.email)
+          if (session.user.email !== checkedEmail.current) void checkSuperAdmin(session.user.email)
         } else {
           setChecking(false)
         }
@@ -51,21 +54,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setChecking(false)
       })
 
+    // supabase-js sends SIGNED_IN / TOKEN_REFRESHED again when you come back to the browser tab. Only a different person (or
+    // signing out) re-checks the allowlist; otherwise the open page, its figures and anything typed stay exactly as they were.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') setRecovering(true)
-      setSession(session)
-      if (session?.user?.email) {
-        void checkSuperAdmin(session.user.email)
-      } else {
+      const nextEmail = session?.user?.email ?? null
+      if (!nextEmail) {
+        checkedEmail.current = null
+        setSession(session)
         setIsSuperAdmin(false)
         setChecking(false)
+        return
       }
+      if (nextEmail === checkedEmail.current) {
+        // Same person: keep the session object stable unless the token really changed, so nothing re-renders for no reason.
+        setSession(prev => (prev?.access_token === session?.access_token ? prev : session))
+        return
+      }
+      setSession(session)
+      void checkSuperAdmin(nextEmail)
     })
 
     return () => subscription.unsubscribe()
   }, [])
 
   async function checkSuperAdmin(email: string): Promise<void> {
+    checkedEmail.current = email
     setChecking(true)
     try {
       const { data, error } = await supabase
@@ -98,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signOut(): Promise<void> {
     await supabase.auth.signOut()
+    checkedEmail.current = null
     setSession(null)
     setIsSuperAdmin(false)
   }
