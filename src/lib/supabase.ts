@@ -29,8 +29,11 @@ const configuredKey = (
   ''
 ) as string
 
-export const envUrl = URL_RE.test(configuredUrl.trim()) ? configuredUrl.trim() : BUILTIN_URL
-export const envAnonKey = JWT_RE.test(configuredKey.trim()) ? configuredKey.trim() : BUILTIN_ANON_KEY
+// debbit Go's project (pzhwkjrznchbjdsdofsp) is never Super Admin's: a host still configured with it gets the built-in project.
+const GO_REF = 'pzhwkjrznchbjdsdofsp'
+const useConfigured = URL_RE.test(configuredUrl.trim()) && JWT_RE.test(configuredKey.trim()) && !configuredUrl.includes(GO_REF) && !configuredKey.includes('InB6aHdranJ6bmNoYmpkc2RvZnNw')
+export const envUrl = useConfigured ? configuredUrl.trim() : BUILTIN_URL
+export const envAnonKey = useConfigured ? configuredKey.trim() : BUILTIN_ANON_KEY
 
 // Kept for callers that show a "configuration missing" screen; with the built-in values this
 // is now only true if someone deliberately blanks them in code.
