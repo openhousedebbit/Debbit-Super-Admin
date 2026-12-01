@@ -71,19 +71,24 @@ Deno.serve(async (req: Request) => {
       if (!fullName || fullName.length > 120 || /[\u0000-\u001f]/.test(fullName)) throw new Bad('Type the person\'s name.')
       const { data: existing } = await supabase.from('super_admins').select('id, is_active').eq('email', newEmail).maybeSingle()
       if (existing) throw new Bad(existing.is_active ? 'This person is already on the team.' : 'This person is on the team but switched off. Switch them on instead.')
-      const password = tempPassword()
-      let user = await findUser(supabase, newEmail)
-      if (user) {
-        const { error } = await supabase.auth.admin.updateUserById(user.id, { password, email_confirm: true })
-        if (error) throw new Error('auth update failed')
-      } else {
-        const { data, error } = await supabase.auth.admin.createUser({ email: newEmail, password, email_confirm: true, user_metadata: { full_name: fullName } })
-        if (error) throw new Error('auth create failed')
-        user = data.user
-      }
+      // The list row first: the database refuses any sign-in whose email is not on the list (migration 20261201200000).
       const { data: row, error } = await supabase.from('super_admins').insert({ email: newEmail, full_name: fullName, added_by: me, must_change_password: true })
         .select('id, email, full_name, is_active, added_by, created_at, last_seen_at, must_change_password').single()
       if (error) throw new Error('allowlist insert failed')
+      const password = tempPassword()
+      try {
+        const user = await findUser(supabase, newEmail)
+        if (user) {
+          const { error: e } = await supabase.auth.admin.updateUserById(user.id, { password, email_confirm: true, ban_duration: 'none' })
+          if (e) throw e
+        } else {
+          const { error: e } = await supabase.auth.admin.createUser({ email: newEmail, password, email_confirm: true, user_metadata: { full_name: fullName } })
+          if (e) throw e
+        }
+      } catch {
+        await supabase.from('super_admins').delete().eq('id', row.id)
+        throw new Error('auth create failed')
+      }
       await log('team_add', newEmail, { full_name: fullName })
       return json({ ok: true, member: row, password })
     }
