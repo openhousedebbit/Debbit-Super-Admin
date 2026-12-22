@@ -62,8 +62,8 @@ export interface ProSetup {
 export interface ProAiRules {
   paused: boolean
   version: number
-  // Capability ids ticked per AI identity, e.g. {"ai:assistant": ["customers.list", ...]}
-  ticked: Record<string, string[]>
+  // Capability ids ticked per AI worker and mode, e.g. {"ai:assistant": {"OBSERVE": ["customers.list", ...]}}. Older sites send the ids alone.
+  ticked: Record<string, string[] | Record<string, string[]>>
   approvers: number
 }
 
@@ -72,7 +72,6 @@ export interface ProDay { date: string; documents: number; sign_ins: number }
 export interface ProRecentDoc {
   kind: string
   date: string | null
-  by: string
   state: 'in force' | 'cancelled'
   at: string | null
 }
