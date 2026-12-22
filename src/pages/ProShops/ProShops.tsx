@@ -11,12 +11,13 @@ import ProConnection from '../../components/molecules/ProConnection'
 import { ColumnDef, ProCustomer, ProHealth, ProShopRow, ProSubscription } from '../../types'
 import { PROBLEM_TEXT, PaidState, ProResult, STAGE_TEXT, ago, callPro, clearProCache, callProBilling, callProCrm, fmt, paidState } from '../../lib/pro'
 import { Attention, attentionFor } from '../../lib/proAttention'
+import { kinds } from '../../lib/proUse'
 import { billingStyles as s } from '../Billing/Billing.styles'
 
 type Row = ProShopRow & { people_enabled: number | null; ai_questions: number | null; sales_7: number | null; waiting: number | null; last_sale: string | null; paid: PaidState | null
-  card: ProCustomer | null; attention: Attention[]; name: string; owner: string; stage: string; tags: string; country: string }
-type Filter = 'all' | 'attention' | 'not_paid' | 'ai_on' | 'trial' | 'onboarding' | 'live' | 'paused' | 'left'
-const FILTER_TEXT: Record<Filter, string> = { all: 'All', attention: 'Needs attention', not_paid: 'Not paid', ai_on: 'AI on', trial: 'Trial', onboarding: 'Onboarding', live: 'Live', paused: 'Paused', left: 'Left' }
+  card: ProCustomer | null; attention: Attention[]; name: string; owner: string; stage: string; tags: string; country: string; kind: string }
+type Filter = 'all' | 'attention' | 'not_paid' | 'ai_on' | 'transport' | 'distributor' | 'trial' | 'onboarding' | 'live' | 'paused' | 'left'
+const FILTER_TEXT: Record<Filter, string> = { all: 'All', attention: 'Needs attention', not_paid: 'Not paid', ai_on: 'AI on', transport: 'Transport', distributor: 'Distributors', trial: 'Trial', onboarding: 'Onboarding', live: 'Live', paused: 'Paused', left: 'Left' }
 
 // debbit Pro shops: one ERPNext site each, read through the Pro gateway. Counts, dates and statuses only; nothing here changes a shop.
 export default function ProShops() {
@@ -57,6 +58,7 @@ export default function ProShops() {
         stage: cards.get(r.id)?.stage ?? '',
         tags: (cards.get(r.id)?.tags ?? []).join(', '),
         country: cards.get(r.id)?.country ?? r.figures?.businesses[0]?.country ?? '',
+        kind: kinds(r).join(' '),
       })))
     }
     setHealth(h.ok ? h.data : null); setLink(h)
@@ -68,6 +70,7 @@ export default function ProShops() {
   const columns: ColumnDef<Row>[] = [
     { key: 'name', header: 'Customer', width: '240px', render: r => <span className="who"><Avatar name={r.name} /><span>{r.name}<div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 }}>{r.card?.owner_name || r.id}{r.country ? ` · ${r.country}` : ''}</div></span></span> },
     { key: 'stage', header: 'Stage', width: '110px', render: r => r.card ? <StatusBadge variant={STAGE_TEXT[r.card.stage].variant}>{STAGE_TEXT[r.card.stage].label}</StatusBadge> : <span style={{ color: 'var(--text-muted)' }}>no card</span> },
+    { key: 'kind', header: 'Used for', width: '150px', render: r => kinds(r).length ? <span style={{ display: 'inline-flex', gap: 4 }}>{kinds(r).map(k => <StatusBadge key={k} variant="purple">{k}</StatusBadge>)}</span> : '—' },
     { key: 'status', header: 'Site', width: '90px', render: r => <StatusBadge variant={r.status === 'active' ? 'green' : 'amber'}>{r.status === 'active' ? 'Active' : 'Paused'}</StatusBadge> },
     { key: 'attention', header: 'Needs attention', width: '200px', render: r => r.attention.length ? <span title={r.attention.map(a => a.text).join('\n')} style={{ display: 'block', minWidth: 190, whiteSpace: 'normal' }}><StatusBadge variant={r.attention[0].level}>{r.attention.length}</StatusBadge> {r.attention[0].text}</span> : <Mark state="ok" /> },
     { key: 'paid', header: 'Paid', width: '130px', render: r => r.paid ? <StatusBadge variant={r.paid.variant}>{r.paid.label}</StatusBadge> : '—' },
@@ -93,7 +96,7 @@ export default function ProShops() {
   const dueSoon = rows.filter(r => r.paid && r.paid.rank === 2).length
   const needs = rows.filter(r => r.attention.some(a => a.level === 'red')).length
   const matches = (r: Row, f: Filter) => f === 'all' ? true : f === 'attention' ? r.attention.length > 0 : f === 'not_paid' ? r.paid?.rank === 0
-    : f === 'ai_on' ? !!r.gateway?.ai : r.card?.stage === f
+    : f === 'ai_on' ? !!r.gateway?.ai : f === 'transport' ? r.kind.includes('Transport') : f === 'distributor' ? r.kind.includes('Distributor') : r.card?.stage === f
   const shown = rows.filter(r => matches(r, filter))
   const allAttention = rows.flatMap(r => r.attention.map(a => ({ ...a, id: r.id, name: r.name }))).sort((a, b) => Number(b.level === 'red') - Number(a.level === 'red'))
 

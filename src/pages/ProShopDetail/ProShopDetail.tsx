@@ -16,14 +16,15 @@ import { billingStyles as s } from '../Billing/Billing.styles'
 import ProPayments from './ProPayments'
 import CustomerCard from './CustomerCard'
 import Notes from './Notes'
+import UseTab from './UseTab'
 
 const TASK: Record<string, string> = { ask: 'Ask debbit', draft: 'Reminder drafts', classify: 'Bank suggestions', extract: 'Reading documents', reason: 'Harder questions', escalate: 'Escalations' }
 const IDENTITY: Record<string, string> = { 'ai:assistant': 'Ask debbit may read', 'ai:collections': 'Collections may draft', 'ai:bank': 'Bank matching may suggest', 'ai:bookkeeper': 'Bookkeeper may prepare for approval' }
 const KIND: Record<string, string> = { sales_invoices: 'Sales invoice', till_sales: 'Till sale', supplier_bills: 'Supplier bill', payments: 'Payment', journals: 'Journal', stock_moves: 'Stock move', deliveries: 'Delivery', goods_received: 'Goods received' }
 const COUNTRY_APP: Record<string, string> = { myinvois_erpgulf: 'Malaysia e-invoice (MyInvois)', ksa_compliance: 'Saudi e-invoice (ZATCA)' }
-const TABS = ['overview', 'people', 'activity', 'ai', 'health', 'billing', 'notes'] as const
+const TABS = ['overview', 'people', 'activity', 'use', 'ai', 'health', 'billing', 'notes'] as const
 type Tab = typeof TABS[number]
-const TAB_TEXT: Record<Tab, string> = { overview: 'Overview', people: 'People', activity: 'Activity', ai: 'AI', health: 'Health', billing: 'Billing', notes: 'Notes and history' }
+const TAB_TEXT: Record<Tab, string> = { overview: 'Overview', people: 'People', activity: 'Activity', use: 'Transport and distribution', ai: 'AI', health: 'Health', billing: 'Billing', notes: 'Notes and history' }
 const OLDER = 'Shown after the gateway and this site are updated (richer admin feed).'
 
 const yes = (b: boolean | undefined) => (b === undefined ? '—' : b ? <Mark state="ok">yes</Mark> : <Mark state="none">not yet</Mark>)
@@ -200,6 +201,8 @@ export default function ProShopDetail() {
         {d?.recent ? <DataTable title="Latest documents" columns={recentCols} data={d.recent} loading={loading} searchPlaceholder="Search kind, person…" rowKey={r => `${r.kind}-${r.at}-${r.by}`} />
           : card2('Latest documents', muted(loading ? 'Loading…' : OLDER))}
       </>}
+
+      {tab === 'use' && <UseTab use={f?.use} note={loading ? 'Loading…' : f ? 'Shown after this site is updated.' : 'No figures from this site.'} />}
 
       {tab === 'ai' && <>
         <div className="duo">
