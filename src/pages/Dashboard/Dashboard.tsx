@@ -1,8 +1,11 @@
+import { Plus } from 'lucide-react'
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
 import StatCard from '../../components/molecules/StatCard'
 import { dashboardStyles } from './Dashboard.styles'
 import ProSummary from './ProSummary'
+import { useNavigate } from 'react-router-dom'
+import { oldOsConnected } from '../../components/molecules/OldOsNotice'
 
 interface SalesRow {
   sale_date: string
@@ -27,7 +30,33 @@ function fmt(n: number) {
   return n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+// debbit Pro home: the Pro summary and the two things a super admin does most, with nothing from the old debbit OS tables.
+function ProHome() {
+  const navigate = useNavigate()
+  const h = new Date().getHours()
+  return (
+    <div className="fade-in">
+      <div className="page-head" style={dashboardStyles.headerRow}>
+        <div>
+          <h1 style={dashboardStyles.title}>{`Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}`}</h1>
+          <p style={dashboardStyles.subtitle}>
+            {new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button className="btn btn-ghost" onClick={() => navigate('/telemetry')}>Usage</button>
+        </div>
+      </div>
+      <ProSummary />
+    </div>
+  )
+}
+
 export default function Dashboard() {
+  return oldOsConnected ? <OldOsDashboard /> : <ProHome />
+}
+
+function OldOsDashboard() {
   const [filterPeriod, setFilterPeriod] = useState<'Today' | 'Week' | 'Month'>('Today')
   const [viewMode, setViewMode]         = useState<'Pulse' | 'Full'>('Pulse')
   const [salesChart, setSalesChart]     = useState<SalesRow[]>([])
@@ -268,7 +297,7 @@ export default function Dashboard() {
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
           <span style={{ fontSize: '16px', color: 'var(--amber)' }}>✨</span>
-          <h2 style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+          <h2 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
             debbit says <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>— platform health overview</span>
           </h2>
         </div>
@@ -277,7 +306,7 @@ export default function Dashboard() {
           <div className="card" style={{ borderLeft: '4px solid var(--purple-main)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
               <span style={{ fontSize: '18px' }}>🏢</span>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
                 {summary?.totalBusinesses ?? '—'} businesses registered
               </span>
             </div>
@@ -289,7 +318,7 @@ export default function Dashboard() {
           <div className="card" style={{ borderLeft: '4px solid var(--green)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
               <span style={{ fontSize: '18px' }}>🖥️</span>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
                 {summary?.activeWorkstations ?? '—'} active POS terminals
               </span>
             </div>
@@ -301,7 +330,7 @@ export default function Dashboard() {
           <div className="card" style={{ borderLeft: (summary?.openTickets ?? 0) > 0 ? '4px solid var(--amber)' : '4px solid var(--cyan)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
               <span style={{ fontSize: '18px' }}>{(summary?.openTickets ?? 0) > 0 ? '🎫' : '✅'}</span>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
                 {summary?.openTickets ?? '—'} open support tickets
               </span>
             </div>

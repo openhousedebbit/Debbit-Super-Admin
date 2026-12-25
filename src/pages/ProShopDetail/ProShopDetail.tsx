@@ -1,3 +1,7 @@
+import { LifeBuoy, Receipt, RefreshCw, Sparkles, Users } from 'lucide-react'
+import { Meter } from '../../components/charts/charts'
+import Notice from '../../components/molecules/Notice'
+import Mark from '../../components/atoms/Mark'
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, Legend } from 'recharts'
@@ -6,7 +10,7 @@ import StatCard from '../../components/molecules/StatCard'
 import StatusBadge from '../../components/atoms/StatusBadge'
 import { ColumnDef, ProCustomer, ProPerson, ProRecentDoc, ProShopDetail as Detail, ProSnapshot, ProSubscription, SuperAdminLogEntry } from '../../types'
 import AiWorkCard from '../../components/molecules/AiWorkCard'
-import { CONSENT_TEXT, PROBLEM_TEXT, ago, callPro, callProBilling, callProCrm, estimateUsd, fmt } from '../../lib/pro'
+import { CONSENT_TEXT, PROBLEM_TEXT, ago, callPro, clearProCache, callProBilling, callProCrm, estimateUsd, fmt } from '../../lib/pro'
 import { attentionFor } from '../../lib/proAttention'
 import { billingStyles as s } from '../Billing/Billing.styles'
 import ProPayments from './ProPayments'
@@ -22,7 +26,7 @@ type Tab = typeof TABS[number]
 const TAB_TEXT: Record<Tab, string> = { overview: 'Overview', people: 'People', activity: 'Activity', ai: 'AI', health: 'Health', billing: 'Billing', notes: 'Notes and history' }
 const OLDER = 'Shown after the gateway and this site are updated (richer admin feed).'
 
-const yes = (b: boolean | undefined) => (b === undefined ? '—' : b ? '✅ yes' : '— not yet')
+const yes = (b: boolean | undefined) => (b === undefined ? '—' : b ? <Mark state="ok">yes</Mark> : <Mark state="none">not yet</Mark>)
 
 // Everything debbit knows about one Pro customer, in tabs. Shop figures come from the gateway's read-only feed (counts, dates, statuses);
 // the customer card, billing and notes are debbit's own records in Supabase. Nothing on this page changes the shop.
@@ -92,13 +96,13 @@ export default function ProShopDetail() {
   const f = d?.figures
   const h = f?.health
   const name = card?.business_name ?? f?.businesses[0]?.name ?? id
-  const card2 = (title: string, body: ReactNode) => <div className="card" style={{ fontSize: 13 }}><div style={{ fontWeight: 800, marginBottom: 10 }}>{title}</div>{body}</div>
-  const row = (t: string, v: ReactNode) => <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}><span style={{ color: 'var(--text-muted)' }}>{t}</span><span>{v}</span></div>
+  const card2 = (title: string, body: ReactNode) => <div className="card" style={{ fontSize: 13 }}><div style={{ fontWeight: 600, marginBottom: 10 }}>{title}</div>{body}</div>
+  const row = (t: string, v: ReactNode) => <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '5px 0' }}><span style={{ color: 'var(--text-muted)' }}>{t}</span><span>{v}</span></div>
   const muted = (t: string) => <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t}</div>
 
   return (
     <div className="fade-in">
-      <div style={s.headerRow}>
+      <div className="page-head" style={s.headerRow}>
         <div>
           <Link to="/pro" style={{ fontSize: 12, color: 'var(--text-muted)' }}>← Pro customers</Link>
           <h1 style={s.title}>{name}</h1>
@@ -107,16 +111,15 @@ export default function ProShopDetail() {
             {d?.gateway?.ai ? <> · <StatusBadge variant="purple">AI on</StatusBadge></> : null}
           </p>
         </div>
-        <button className="btn btn-primary" onClick={() => void load()}>🔄 Refresh</button>
+        <button className="btn btn-ghost" onClick={() => { clearProCache(); void load() }}><RefreshCw size={15} aria-hidden />Refresh</button>
       </div>
 
-      {error && <div className="card" style={{ marginBottom: 20, borderLeft: '4px solid var(--red)', fontSize: 13 }}>⚠️ {error}</div>}
-      {d?.problem && <div className="card" style={{ marginBottom: 20, borderLeft: '4px solid var(--red)', fontSize: 13 }}>⚠️ {PROBLEM_TEXT[d.problem]}</div>}
+      {error && <Notice tone="bad">{error}</Notice>}
+      {d?.problem && <Notice tone="bad">{PROBLEM_TEXT[d.problem]}</Notice>}
 
-      <div role="tablist" style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--border)', marginBottom: 20, flexWrap: 'wrap' }}>
+      <div role="tablist" className="tabs">
         {TABS.map(t => (
-          <button key={t} role="tab" aria-selected={tab === t} className="btn btn-ghost btn-sm"
-            style={{ borderRadius: 0, borderBottom: tab === t ? '2px solid var(--purple-main)' : '2px solid transparent', fontWeight: tab === t ? 800 : 500 }}
+          <button key={t} role="tab" aria-selected={tab === t}
             onClick={() => setParams(t === 'overview' ? {} : { tab: t }, { replace: true })}>
             {TAB_TEXT[t]}{t === 'overview' && attention.length ? ` (${attention.length})` : ''}
           </button>
@@ -124,20 +127,20 @@ export default function ProShopDetail() {
       </div>
 
       {tab === 'overview' && <>
-        <div style={{ ...s.kpiGrid, gridTemplateColumns: 'repeat(4, 1fr)' }}>
-          <StatCard title="PEOPLE" value={loading ? '…' : fmt(f?.people.enabled)} subtext={f ? `${f.people.signed_in_last_7_days} signed in this week` : ''} accentColor="blue" />
-          <StatCard title="SALES DOCS (30D)" value={loading ? '…' : fmt(f ? (f.activity.last_30_days.sales_invoices ?? 0) + (f.activity.last_30_days.till_sales ?? 0) : null)} subtext={f?.activity.last_sale_date ? `last sale ${f.activity.last_sale_date}` : 'no sale yet'} accentColor="green" />
-          <StatCard title="AI QUESTIONS" value={loading ? '…' : fmt(f?.ai_this_month.questions)} subtext={f ? `this month (${f.ai_this_month.month})` : ''} />
-          <StatCard title="SUPPORT WAITING" value={loading ? '…' : fmt(f?.support?.waiting_for_debbit)} subtext={f?.support ? `${f.support.open} open` : ''} accentColor={f?.support?.waiting_for_debbit ? 'red' : 'green'} />
+        <div className="kpi-grid">
+          <StatCard title="People" icon={<Users size={17} />} value={loading ? '…' : fmt(f?.people.enabled)} subtext={f ? `${f.people.signed_in_last_7_days} signed in this week` : ''} accentColor="blue" />
+          <StatCard title="Sales docs (30d)" icon={<Receipt size={17} />} value={loading ? '…' : fmt(f ? (f.activity.last_30_days.sales_invoices ?? 0) + (f.activity.last_30_days.till_sales ?? 0) : null)} subtext={f?.activity.last_sale_date ? `last sale ${f.activity.last_sale_date}` : 'no sale yet'} accentColor="green" />
+          <StatCard title="AI questions" icon={<Sparkles size={17} />} value={loading ? '…' : fmt(f?.ai_this_month.questions)} subtext={f ? `this month (${f.ai_this_month.month})` : ''} />
+          <StatCard title="Support waiting" icon={<LifeBuoy size={17} />} value={loading ? '…' : fmt(f?.support?.waiting_for_debbit)} subtext={f?.support ? `${f.support.open} open` : ''} accentColor={f?.support?.waiting_for_debbit ? 'red' : 'green'} />
         </div>
-        <div className="card" style={{ marginBottom: 24, fontSize: 13 }}>
-          <div style={{ fontWeight: 800, marginBottom: 10 }}>Needs attention</div>
-          {loading ? muted('Loading…') : attention.length === 0 ? <div style={{ color: 'var(--green)' }}>✅ Nothing needs attention.</div> : attention.map((a, i) => (
+        <div className="card" style={{ marginBottom: 20, fontSize: 13 }}>
+          <div style={{ fontWeight: 600, marginBottom: 10 }}>Needs attention</div>
+          {loading ? muted('Loading…') : attention.length === 0 ? <Mark state="ok">Nothing needs attention.</Mark> : attention.map((a, i) => (
             <div key={i} style={{ display: 'flex', gap: 8, padding: '3px 0' }}><StatusBadge variant={a.level}>{a.area}</StatusBadge><span>{a.text}</span></div>
           ))}
         </div>
         <CustomerCard shopId={id} shopName={f?.businesses[0]?.name ?? ''} shopCountry={f?.businesses[0]?.country ?? ''} onLoaded={onCard} />
-        {f && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 24 }}>
+        {f && <div className="duo">
           {card2('Businesses on this site', f.businesses.map(b => <div key={b.name} style={{ padding: '3px 0' }}>{b.name} <span style={{ color: 'var(--text-muted)' }}>· {b.country ?? '—'} · {b.currency ?? '—'} · since {b.created ? new Date(b.created).toLocaleDateString() : '—'}</span></div>))}
           {card2('Setup', f.setup ? <>
             {row('Customers', fmt(f.setup.records.customers))}{row('Suppliers', fmt(f.setup.records.suppliers))}{row('Products', fmt(f.setup.records.products))}
@@ -151,37 +154,37 @@ export default function ProShopDetail() {
       {tab === 'people' && <DataTable title={`People (${d?.people?.length ?? 0})`} columns={people} data={d?.people ?? []} loading={loading} searchPlaceholder="Search name, email…" rowKey={p => p.email} />}
 
       {tab === 'activity' && <>
-        <div className="card" style={{ marginBottom: 24 }}>
-          <div style={{ fontWeight: 800, marginBottom: 4 }}>Last 30 days, day by day</div>
+        <div className="card" style={{ marginBottom: 20 }}>
+          <div style={{ fontWeight: 600, marginBottom: 4 }}>Last 30 days, day by day</div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>Documents submitted (sales, till, bills, payments, journals) and sign-ins.</div>
           {f?.daily?.length ? (
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={f.daily}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="date" fontSize={11} tickFormatter={(v: string) => v.slice(5)} />
+                <XAxis dataKey="date" fontSize={12} minTickGap={28} tickFormatter={(v: string) => v.slice(5)} />
                 <YAxis allowDecimals={false} fontSize={12} />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="documents" name="Documents" stroke="var(--purple-main)" dot={false} />
-                <Line type="monotone" dataKey="sign_ins" name="Sign-ins" stroke="var(--cyan)" dot={false} />
+                <Line type="monotone" dataKey="documents" name="Documents" stroke="var(--chart-1)" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="sign_ins" name="Sign-ins" stroke="var(--chart-2)" strokeWidth={2} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           ) : muted(loading ? 'Loading…' : OLDER)}
         </div>
-        <div className="card" style={{ marginBottom: 24 }}>
-          <div style={{ fontWeight: 800, marginBottom: 4 }}>Last 90 days</div>
+        <div className="card" style={{ marginBottom: 20 }}>
+          <div style={{ fontWeight: 600, marginBottom: 4 }}>Last 90 days</div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>Saved once a day when someone opens the Pro customers list, so a day nobody looked is missing.</div>
           {trend && trend.length > 1 ? (
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={trend.map(t => ({ day: t.day, ...t.figures }))}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="day" fontSize={11} tickFormatter={(v: string) => v.slice(5)} />
+                <XAxis dataKey="day" fontSize={12} minTickGap={28} tickFormatter={(v: string) => v.slice(5)} />
                 <YAxis allowDecimals={false} fontSize={12} />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="documents_7" name="Documents (7 days)" stroke="var(--purple-main)" dot={false} />
-                <Line type="monotone" dataKey="signed_in_7" name="People signed in (7 days)" stroke="var(--cyan)" dot={false} />
-                <Line type="monotone" dataKey="ai_questions_month" name="AI questions (month)" stroke="var(--green)" dot={false} />
+                <Line type="monotone" dataKey="documents_7" name="Documents (7 days)" stroke="var(--chart-1)" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="signed_in_7" name="People signed in (7 days)" stroke="var(--chart-2)" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="ai_questions_month" name="AI questions (month)" stroke="var(--chart-3)" strokeWidth={2} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           ) : muted(trend === null ? 'Trends are not available yet (needs the snapshots migration).' : 'Not enough saved days yet. Lines appear after the list has been opened on two different days.')}
@@ -199,11 +202,11 @@ export default function ProShopDetail() {
       </>}
 
       {tab === 'ai' && <>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 24 }}>
+        <div className="duo">
           {card2('Switched on', <>
-            {row('AI on the gateway for this shop', d?.gateway ? (d.gateway.ai ? '✅ on' : '— off') : '—')}
+            {row('AI on the gateway for this shop', d?.gateway ? (d.gateway.ai ? <Mark state="ok">on</Mark> : <Mark state="none">off</Mark>) : '—')}
             {row('Owner\'s consent', card ? `${CONSENT_TEXT[card.ai_consent]}${card.ai_consent_on ? ` (${card.ai_consent_on})` : ''}` : '—')}
-            {row('Paused by the owner', f?.ai_rules ? (f.ai_rules.paused ? '⏸ paused' : 'no') : '—')}
+            {row('Paused by the owner', f?.ai_rules ? (f.ai_rules.paused ? <Mark state="warn">paused</Mark> : 'no') : '—')}
             {row('People who may approve AI work', f?.ai_rules ? fmt(f.ai_rules.approvers) : '—')}
             {row('Rules version', f?.ai_rules ? f.ai_rules.version : '—')}
           </>)}
@@ -212,8 +215,8 @@ export default function ProShopDetail() {
           )) : muted('Nothing ticked: every AI job is off.')) : muted(f ? OLDER : '—'))}
         </div>
         <AiWorkCard work={d?.ai_work} />
-        <div className="card" style={{ marginBottom: 24 }}>
-          <div style={{ fontWeight: 800, marginBottom: 4 }}>AI use by month</div>
+        <div className="card" style={{ marginBottom: 20 }}>
+          <div style={{ fontWeight: 600, marginBottom: 4 }}>AI use by month</div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>AI calls are every AI job (questions, drafts, suggestions, reading documents, agent jobs); questions are the ones counted toward the monthly allowance. Cost is an estimate from token counts at list prices.</div>
           {months.length ? (
             <ResponsiveContainer width="100%" height={220}>
@@ -222,8 +225,8 @@ export default function ProShopDetail() {
                 <XAxis dataKey="month" fontSize={12} />
                 <YAxis allowDecimals={false} fontSize={12} />
                 <Tooltip formatter={(v: number, n: string) => n === 'questions' ? [v, 'Questions'] : n === 'calls' ? [v, 'AI calls (all jobs)'] : [v, n]} />
-                <Bar dataKey="calls" fill="var(--green)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="questions" fill="var(--purple-main)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="calls" fill="var(--chart-2)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+                <Bar dataKey="questions" fill="var(--chart-1)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           ) : muted(loading ? 'Loading…' : 'No AI use recorded yet.')}
@@ -238,17 +241,17 @@ export default function ProShopDetail() {
         </div>
       </>}
 
-      {tab === 'health' && f && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 24 }}>
+      {tab === 'health' && f && <div className="duo">
         {card2('Site', <>
-          {row('Scheduler', h?.scheduler_on ? '✅ on' : '❌ off (automatic jobs and emails stop)')}
-          {row('Last backup', h?.last_backup_at ? `${new Date(h.last_backup_at).toLocaleString()} (${ago(h.last_backup_at)})` : '❌ none found')}
-          {row('Disk used', `${h?.disk_used_percent ?? '—'}%${(h?.disk_used_percent ?? 0) >= 85 ? ' ⚠️' : ''}`)}
+          {row('Scheduler', h?.scheduler_on ? <Mark state="ok">on</Mark> : <Mark state="bad">off (automatic jobs and emails stop)</Mark>)}
+          {row('Last backup', h?.last_backup_at ? `${new Date(h.last_backup_at).toLocaleString()} (${ago(h.last_backup_at)})` : <Mark state="bad">none found</Mark>)}
+          {row('Disk used', h?.disk_used_percent == null ? '—' : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}><Meter percent={h.disk_used_percent} label="Disk used" />{h.disk_used_percent}%</span>)}
           {row('Errors logged (7 days)', f.problems_7_days ? fmt(f.problems_7_days.errors) : '—')}
           {row('Emails that failed (7 days)', f.problems_7_days ? fmt(f.problems_7_days.failed_emails) : '—')}
-          {row('Account email from the gateway', d?.gateway ? (d.gateway.account_mail ? '✅ on' : '— off') : '—')}
+          {row('Account email from the gateway', d?.gateway ? (d.gateway.account_mail ? <Mark state="ok">on</Mark> : <Mark state="none">off</Mark>) : '—')}
         </>)}
         {card2('Software', <>
-          {Object.entries(h?.versions ?? {}).map(([a, v]) => row(a, v))}
+          {Object.entries(h?.versions ?? {}).map(([a, v]) => <div key={a}>{row(a, v)}</div>)}
           <div style={{ marginTop: 8 }}><b>Country apps:</b> {f.country_apps ? (f.country_apps.length ? f.country_apps.map(a => COUNTRY_APP[a] ?? a).join(', ') : 'none') : '—'}</div>
         </>)}
       </div>}

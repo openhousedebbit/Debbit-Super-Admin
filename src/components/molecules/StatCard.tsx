@@ -1,4 +1,4 @@
-import React from 'react'
+import { ReactNode } from 'react'
 import StatusBadge, { BadgeVariant } from '../atoms/StatusBadge'
 
 interface StatCardProps {
@@ -11,45 +11,23 @@ interface StatCardProps {
   }
   badgeVariant?: BadgeVariant
   accentColor?: 'violet' | 'green' | 'red' | 'blue'
-  icon?: string
+  icon?: ReactNode
 }
 
-export default function StatCard({
-  title,
-  value,
-  subtext,
-  trend,
-  badgeVariant = 'green',
-  accentColor = 'violet',
-  icon,
-}: StatCardProps) {
-  const accentClass = `card card-accent-${accentColor}`
-
+export default function StatCard({ title, value, subtext, trend, badgeVariant = 'green', accentColor = 'violet', icon }: StatCardProps) {
   return (
-    <div className={accentClass}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-        <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.8px', textTransform: 'uppercase' }}>
-          {title}
+    <div className={`card stat stat-${accentColor}`}>
+      <div className="stat-head">
+        {icon && <span className="stat-icon" aria-hidden="true">{icon}</span>}
+        <span className="stat-title">{title}</span>
+      </div>
+      {value === '…' ? <div className="stat-value"><span className="skeleton" style={{ width: 72, height: 26 }} /></div> : <div className="stat-value">{value}</div>}
+      {(trend || subtext) && (
+        <div className="stat-foot">
+          {trend && <StatusBadge variant={badgeVariant}>{trend.isUp ? '▲' : '▼'} {trend.value}</StatusBadge>}
+          {subtext && <span>{subtext}</span>}
         </div>
-        {icon && <span style={{ fontSize: '16px' }}>{icon}</span>}
-      </div>
-
-      <div style={{ fontSize: '26px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0' }}>
-        {value}
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        {trend && (
-          <StatusBadge variant={badgeVariant}>
-            {trend.isUp ? '▲' : '▼'} {trend.value}
-          </StatusBadge>
-        )}
-        {subtext && (
-          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-            {subtext}
-          </span>
-        )}
-      </div>
+      )}
     </div>
   )
 }

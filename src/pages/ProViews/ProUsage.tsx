@@ -1,3 +1,5 @@
+import { Coins, Receipt, Sparkles } from 'lucide-react'
+import { Bars } from '../../components/charts/charts'
 import DataTable from '../../components/organisms/DataTable/DataTable'
 import StatCard from '../../components/molecules/StatCard'
 import { ColumnDef } from '../../types'
@@ -28,7 +30,7 @@ export default function ProUsage() {
   })
   const usd = (n: number | null) => n === null ? '—' : `$${n.toFixed(2)}`
   const shopCols: ColumnDef<ShopRow>[] = [
-    { key: 'name', header: 'Business', width: '200px', render: r => <span style={{ fontWeight: 700 }}>{r.name}<div style={{ fontSize: 11, ...muted, fontWeight: 400 }}>{r.id}</div></span> },
+    { key: 'name', header: 'Business', width: '200px', render: r => <span style={{ fontWeight: 600 }}>{r.name}<div style={{ fontSize: 12, ...muted, fontWeight: 400 }}>{r.id}</div></span> },
     { key: 'sales7', header: 'Sales (7d)', width: '90px', align: 'right', render: r => fmt(r.sales7) },
     { key: 'sales30', header: 'Sales (30d)', width: '100px', align: 'right', render: r => fmt(r.sales30) },
     { key: 'bills30', header: 'Bills (30d)', width: '90px', align: 'right', render: r => fmt(r.bills30) },
@@ -49,13 +51,18 @@ export default function ProUsage() {
     { key: 'usd', header: 'Cost (est.)', width: '100px', align: 'right', render: r => usd(r.usd) },
   ]
   const sum = (k: keyof ShopRow) => rows.reduce((n, r) => n + (typeof r[k] === 'number' ? (r[k] as number) : 0), 0)
+  const top = (k: 'sales30' | 'calls') => rows.map(r => ({ id: r.id, name: r.name, value: r[k] ?? 0 })).filter(r => r.value > 0).sort((a, b) => b.value - a.value).slice(0, 8)
   return (
     <ProPage title="Usage" subtitle="How each Pro shop uses debbit: documents made, and what the AI team did (every AI job, not only questions) with its estimated cost. Counts only, never the records themselves." onRefresh={() => void load()} error={error}>
-      <div style={s.kpiGrid}>
-        <StatCard title="SALES DOCUMENTS (30D)" value={loading ? '…' : fmt(sum('sales30'))} subtext={`${fmt(sum('sales7'))} in the last 7 days`} accentColor="green" />
-        <StatCard title="AI CALLS THIS MONTH" value={loading ? '…' : fmt(sum('calls'))} subtext={`every AI job · ${fmt(sum('ai'))} were questions`} accentColor="violet" />
-        <StatCard title="AI COST THIS MONTH" value={loading ? '…' : usd(sum('aiUsd'))} subtext="estimate from token counts" accentColor="blue" />
+      <div className="kpi-grid">
+        <StatCard title="Sales documents (30d)" icon={<Receipt size={17} />} value={loading ? '…' : fmt(sum('sales30'))} subtext={`${fmt(sum('sales7'))} in the last 7 days`} accentColor="green" />
+        <StatCard title="AI calls this month" icon={<Sparkles size={17} />} value={loading ? '…' : fmt(sum('calls'))} subtext={`every AI job · ${fmt(sum('ai'))} were questions`} accentColor="violet" />
+        <StatCard title="AI cost this month" icon={<Coins size={17} />} value={loading ? '…' : usd(sum('aiUsd'))} subtext="estimate from token counts" accentColor="blue" />
       </div>
+      {!loading && rows.length > 0 && <div className="duo">
+        <section className="card"><div className="card-top"><div><h2>Sales documents</h2><p className="card-sub">By customer, last 30 days</p></div></div>{top('sales30').length ? <Bars rows={top('sales30')} /> : <p className="card-sub">No sales documents yet.</p>}</section>
+        <section className="card"><div className="card-top"><div><h2>AI calls</h2><p className="card-sub">By customer, this month</p></div></div>{top('calls').length ? <Bars rows={top('calls')} color="var(--chart-2)" /> : <p className="card-sub">No AI calls this month.</p>}</section>
+      </div>}
       <AiWorkCard work={addWork(shops.map(r => detail[r.id]?.ai_work))} note={loading ? 'Loading…' : undefined} />
       <DataTable title="By business" columns={shopCols} data={rows} loading={loading} searchPlaceholder="Search business…" rowKey={r => r.id} />
       <div style={{ height: 24 }} />

@@ -9,30 +9,22 @@ interface DebbitLogoProps {
 export default function DebbitLogo({
   size = 'md',
   showBadge = true,
-  badgeText = 'SUPER ADMIN',
+  badgeText = 'Super Admin',
 }: DebbitLogoProps) {
-  const heights = { sm: '26px', md: '34px', lg: '42px' }
+  const heights = { sm: '19px', md: '23px', lg: '28px' }
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-      <img
-        src="/debbit-logo.png"
-        alt="debbit"
-        style={{
-          height: heights[size],
-          width: 'auto',
-          display: 'block',
-          objectFit: 'contain',
-        }}
-      />
+      <img className="logo-light" src="/debbit-logo.png" alt="debbit" style={{ height: heights[size], width: 'auto', objectFit: 'contain' }} />
+      <img className="logo-dark" src="/debbit-logo-white.png" alt="debbit" style={{ height: heights[size], width: 'auto', objectFit: 'contain' }} />
 
       {showBadge && (
         <div
           style={{
-            fontSize: '9px',
+            fontSize: '12px',
             color: 'var(--purple-main)',
-            letterSpacing: '1.5px',
-            fontWeight: 700,
+            fontWeight: 600,
+            whiteSpace: 'nowrap',
           }}
         >
           {badgeText}

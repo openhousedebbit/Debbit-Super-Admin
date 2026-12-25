@@ -22,7 +22,7 @@ export default function ProBusinesses() {
     return list.map((b, i) => ({ ...base, key: `${r.id}#${i}`, name: b.name, country: b.country ?? '', currency: b.currency ?? '', created: b.created }))
   })
   const columns: ColumnDef<Row>[] = [
-    { key: 'name', header: 'Business', width: '220px', render: r => <span style={{ fontWeight: 700 }}>{r.name}<div style={{ fontSize: 11, ...muted, fontWeight: 400 }}>{r.shop}</div></span> },
+    { key: 'name', header: 'Business', width: '220px', render: r => <span style={{ fontWeight: 600 }}>{r.name}<div style={{ fontSize: 12, ...muted, fontWeight: 400 }}>{r.shop}</div></span> },
     { key: 'status', header: 'Site', width: '90px', render: r => <StatusBadge variant={r.status === 'active' ? 'green' : 'amber'}>{r.status === 'active' ? 'Active' : 'Paused'}</StatusBadge> },
     { key: 'country', header: 'Country', width: '90px' },
     { key: 'currency', header: 'Currency', width: '90px' },
@@ -36,10 +36,10 @@ export default function ProBusinesses() {
   const quiet = rows.filter(r => !r.problem && (!r.lastSale || Date.now() - new Date(r.lastSale).getTime() > 7 * 864e5)).length
   return (
     <ProPage title="Businesses" subtitle="Every business on debbit Pro, from each shop's own site. Open one for its full page." onRefresh={() => void load()} error={error}>
-      <div style={s.kpiGrid}>
-        <StatCard title="BUSINESSES" value={loading ? '…' : rows.length} subtext={`${shops.length} Pro shops`} accentColor="blue" />
-        <StatCard title="ACTIVE SITES" value={loading ? '…' : active} subtext={`${shops.length - active} paused`} accentColor="green" />
-        <StatCard title="NO SALE IN 7 DAYS" value={loading ? '…' : quiet} subtext="worth a call" accentColor={quiet ? 'red' : 'green'} />
+      <div className="kpi-grid">
+        <StatCard title="Businesses" value={loading ? '…' : rows.length} subtext={`${shops.length} Pro shops`} accentColor="blue" />
+        <StatCard title="Active sites" value={loading ? '…' : active} subtext={`${shops.length - active} paused`} accentColor="green" />
+        <StatCard title="No sale in 7 days" value={loading ? '…' : quiet} subtext="worth a call" accentColor={quiet ? 'red' : 'green'} />
       </div>
       <DataTable title={`Businesses (${rows.length})`} columns={columns} data={rows} loading={loading} searchPlaceholder="Search business, shop, country…"
         rowKey={r => r.key} actions={r => <button className="btn btn-ghost btn-sm" onClick={() => navigate(`/pro/${r.shop}`)}>Open</button>} />

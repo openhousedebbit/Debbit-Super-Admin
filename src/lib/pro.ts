@@ -4,7 +4,24 @@ import { supabase } from './supabase'
 export type ProStep = 'secrets' | 'unreachable' | 'gateway_off' | 'key'
 export type ProResult<T> = { ok: true; data: T } | { ok: false; error: string; notConnected?: boolean; step?: ProStep }
 
+// Reads from the Pro server are kept for a minute and shared between pages, so moving around the panel doesn't wait on the
+// server again and two cards asking at once share one request. The Refresh buttons clear it (clearProCache) for fresh figures.
+const CACHE_MS = 60_000
+const cache = new Map<string, { at: number; value: Promise<ProResult<unknown>> }>()
+export function clearProCache() { cache.clear() }
+
 export async function callPro<T>(op: 'shops' | 'shop' | 'health' | 'trend', id?: string): Promise<ProResult<T>> {
+  const key = `${op}:${id ?? ''}`
+  const hit = cache.get(key)
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value as Promise<ProResult<T>>
+  const value = readPro<T>(op, id)
+  cache.set(key, { at: Date.now(), value })
+  // Failures are not kept: the next look asks again.
+  void value.then(r => { if (!r.ok && cache.get(key)?.value === value) cache.delete(key) })
+  return value
+}
+
+async function readPro<T>(op: 'shops' | 'shop' | 'health' | 'trend', id?: string): Promise<ProResult<T>> {
   try {
     const { data, error } = await supabase.functions.invoke<{ ok?: boolean; error?: string; notConnected?: boolean; step?: ProStep } & T>('admin-pro', { body: { op, id } })
     if (error || !data?.ok) {

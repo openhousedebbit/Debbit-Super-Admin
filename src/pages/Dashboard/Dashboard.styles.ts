@@ -8,10 +8,10 @@ export const dashboardStyles: Record<string, React.CSSProperties> = {
     marginBottom: '24px',
   },
   title: {
-    fontSize: '28px',
-    fontWeight: 800,
+    fontSize: '26px',
+    fontWeight: 600,
     color: 'var(--text-primary)',
-    letterSpacing: '-0.5px',
+    letterSpacing: '-0.03em',
   },
   subtitle: {
     color: 'var(--text-secondary)',

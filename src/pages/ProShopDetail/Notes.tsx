@@ -1,3 +1,4 @@
+import Notice from '../../components/molecules/Notice'
 import { useCallback, useEffect, useState } from 'react'
 import { ProNote, ProNoteKind } from '../../types'
 import { NOTE_KIND_TEXT, callProCrm } from '../../lib/pro'
@@ -26,10 +27,10 @@ export default function Notes({ shopId }: { shopId: string }) {
     setBusy(false)
   }
 
-  if (notReady) return <div className="card" style={{ marginBottom: 24, borderLeft: '4px solid var(--amber, #d97706)', fontSize: 13 }}>ℹ️ Notes: {notReady}</div>
+  if (notReady) return <Notice>Notes: {notReady}</Notice>
   return (
-    <div className="card" style={{ marginBottom: 24, fontSize: 13 }}>
-      <div style={{ fontWeight: 800, marginBottom: 10 }}>Notes and contact</div>
+    <div className="card" style={{ marginBottom: 20, fontSize: 13 }}>
+      <div style={{ fontWeight: 600, marginBottom: 10 }}>Notes and contact</div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, alignItems: 'flex-start' }}>
         <select style={field} value={kind} onChange={e => setKind(e.target.value as ProNoteKind)} aria-label="Kind">
           {Object.entries(NOTE_KIND_TEXT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -42,13 +43,13 @@ export default function Notes({ shopId }: { shopId: string }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {notes.map(n => (
             <div key={n.id} style={{ borderLeft: '3px solid var(--border)', paddingLeft: 10 }}>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{NOTE_KIND_TEXT[n.kind]} · {n.created_by} · {new Date(n.created_at).toLocaleString()}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{NOTE_KIND_TEXT[n.kind]} · {n.created_by} · {new Date(n.created_at).toLocaleString()}</div>
               <div style={{ whiteSpace: 'pre-wrap' }}>{n.body}</div>
             </div>
           ))}
         </div>
       )}
-      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 10 }}>Notes cannot be edited or deleted. Add a new note to correct one.</div>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 10 }}>Notes cannot be edited or deleted. Add a new note to correct one.</div>
     </div>
   )
 }

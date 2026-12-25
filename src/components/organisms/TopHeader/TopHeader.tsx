@@ -1,18 +1,18 @@
-import React, { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
+import { KeyRound, LogOut, Menu, Moon, Sun, X } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { useTheme } from '../../../context/ThemeContext'
+import Avatar from '../../atoms/Avatar'
 import DebbitLogo from '../../atoms/DebbitLogo'
-import { topHeaderStyles } from './TopHeader.styles'
 
-export default function TopHeader() {
+export default function TopHeader({ menuOpen, onMenu }: { menuOpen: boolean; onMenu: () => void }) {
   const { session, signOut } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const [showDropdown, setShowDropdown] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  const email    = session?.user?.email ?? 'admin@debbit.io'
-  const name     = email.split('@')[0]
-  const initials = email.slice(0, 2).toUpperCase()
+  const email = session?.user?.email ?? ''
+  const name  = session?.user?.user_metadata?.full_name || email.split('@')[0]
 
   const handleLogout = async () => {
     await signOut()
@@ -20,116 +20,36 @@ export default function TopHeader() {
   }
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setShowDropdown(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    if (!showDropdown) return
+    const outside = (e: MouseEvent) => { if (!dropdownRef.current?.contains(e.target as Node)) setShowDropdown(false) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowDropdown(false) }
+    document.addEventListener('mousedown', outside)
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', key) }
+  }, [showDropdown])
 
   return (
     <header className="top-bar">
-      {/* Left Logo */}
-      <div style={topHeaderStyles.logoContainer}>
-        <DebbitLogo size="sm" showBadge={false} />
-      </div>
-
-      {/* Center Command Search Bar (⌘K) */}
-      <div className="search-box">
-        <span>🔍</span>
-        <input
-          className="search-input"
-          placeholder="Search anything — or jump to any tool..."
-        />
-        <span style={topHeaderStyles.searchShortcut}>
-          ⌘K
-        </span>
-      </div>
-
-      {/* Right Controls */}
-      <div style={topHeaderStyles.controlsRow}>
-        {/* Theme Toggle */}
-        <button
-          className="btn btn-ghost btn-sm"
-          style={topHeaderStyles.themeBtn}
-          onClick={toggleTheme}
-          title="Toggle Theme"
-        >
-          {theme === 'dark' ? '☀️' : '🌙'}
+      <button type="button" className="icon-btn menu-btn" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="main-menu" onClick={onMenu}>
+        {menuOpen ? <X size={19} /> : <Menu size={19} />}
+      </button>
+      <DebbitLogo size="sm" />
+      <div style={{ flex: 1 }} />
+      <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light' : 'Switch to dark'} title={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}>
+        {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+      </button>
+      <div style={{ position: 'relative' }} ref={dropdownRef}>
+        <button type="button" className="profile" aria-label={`Your account, ${name}`} aria-expanded={showDropdown} onClick={() => setShowDropdown(!showDropdown)}>
+          <Avatar name={name} />
+          <span><b>{name}</b><small>Super Admin</small></span>
         </button>
-
-        {/* VIEWING AS Role Dropdown Pill */}
-        <div style={topHeaderStyles.roleWrapper}>
-          <span>VIEWING AS</span>
-          <div style={topHeaderStyles.roleBadge}>
-            Super Admin - God mode ▾
+        {showDropdown && (
+          <div className="profile-menu">
+            <p>{email}</p>
+            <a href="/password"><KeyRound size={16} aria-hidden />Change password</a>
+            <button type="button" onClick={() => void handleLogout()}><LogOut size={16} aria-hidden />Sign out</button>
           </div>
-        </div>
-
-        {/* User Avatar & Name with Dropdown */}
-        <div style={{ position: 'relative' }} ref={dropdownRef}>
-          <div
-            onClick={() => setShowDropdown(!showDropdown)}
-            style={{ cursor: 'pointer', ...topHeaderStyles.userProfile }}
-          >
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', textTransform: 'capitalize' }}>
-                {name}
-              </div>
-              <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>debbit OS</div>
-            </div>
-            <div style={topHeaderStyles.userAvatar}>
-              {initials}
-            </div>
-          </div>
-
-          {/* Dropdown Menu */}
-          {showDropdown && (
-            <div style={{
-              position: 'absolute',
-              top: '100%',
-              right: '0',
-              marginTop: '8px',
-              background: theme === 'dark' ? '#1f2937' : '#ffffff',
-              border: theme === 'dark' ? '#374151' : '#e5e7eb',
-              borderRadius: '8px',
-              padding: '12px',
-              minWidth: '240px',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
-              zIndex: 1000,
-            }}>
-              <div style={{ marginBottom: '12px', paddingBottom: '12px', borderBottom: theme === 'dark' ? '1px solid #374151' : '1px solid #e5e7eb' }}>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: theme === 'dark' ? '#f9fafb' : '#111827', marginBottom: '4px' }}>
-                  {session?.user?.user_metadata?.full_name || name}
-                </div>
-                <div style={{ fontSize: '12px', color: theme === 'dark' ? '#9ca3af' : '#6b7280' }}>
-                  {email}
-                </div>
-                <div style={{ fontSize: '11px', color: theme === 'dark' ? '#9ca3af' : '#6b7280', marginTop: '4px' }}>
-                  Super Admin
-                </div>
-              </div>
-
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={handleLogout}
-                style={{
-                  width: '100%',
-                  textAlign: 'left',
-                  padding: '6px 8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  fontSize: '13px',
-                }}
-              >
-                Logout
-              </button>
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </header>
   )

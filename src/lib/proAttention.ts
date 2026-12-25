@@ -1,7 +1,7 @@
 import type { ProCustomer, ProShopRow, ProSubscription } from '../types'
 import { paidState } from './pro'
 
-export type Attention = { level: 'red' | 'amber'; area: 'Paid' | 'Use' | 'Health' | 'Support' | 'AI' | 'Setup'; text: string }
+export type Attention = { level: 'red' | 'amber'; area: 'Billing' | 'Use' | 'Health' | 'Support' | 'AI' | 'Setup'; text: string }
 
 const daysSince = (iso: string | null | undefined, now: number) => (iso ? (now - new Date(iso).getTime()) / 86400000 : null)
 
@@ -15,9 +15,9 @@ export function attentionFor(row: ProShopRow, sub?: ProSubscription | null, card
   const watching = stage !== 'left' && stage !== 'paused'
   if (sub !== undefined) {
     const p = paidState(sub)
-    if (p.rank === 0) out.push({ level: 'red', area: 'Paid', text: p.label })
-    else if (p.rank === 2) out.push({ level: 'amber', area: 'Paid', text: p.label })
-    else if (p.rank === 1 && watching) out.push({ level: 'amber', area: 'Paid', text: 'No plan or paid-until date set' })
+    if (p.rank === 0) out.push({ level: 'red', area: 'Billing', text: p.label })
+    else if (p.rank === 2) out.push({ level: 'amber', area: 'Billing', text: p.label })
+    else if (p.rank === 1 && watching) out.push({ level: 'amber', area: 'Billing', text: 'No plan or paid-until date set' })
   }
   const f = row.figures
   if (!f) { out.push({ level: 'red', area: 'Health', text: row.problem === 'no_reader' ? 'No admin reader on this site yet' : row.problem === 'reader_refused' ? 'The site refused the admin reader' : 'Site not reachable' }); return sort(out) }

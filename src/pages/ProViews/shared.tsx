@@ -1,6 +1,8 @@
+import { RefreshCw } from 'lucide-react'
+import Notice from '../../components/molecules/Notice'
 import { ReactNode, useCallback, useEffect, useState } from 'react'
 import { ProShopDetail, ProShopRow } from '../../types'
-import { callPro } from '../../lib/pro'
+import { callPro, clearProCache } from '../../lib/pro'
 import { billingStyles as s } from '../Billing/Billing.styles'
 
 // The Businesses, Users, Usage, Health and Billing pages for debbit Pro. Everything is read through the same read-only Pro feed as
@@ -34,14 +36,14 @@ export function useProShops(details = false) {
 export function ProPage({ title, subtitle, onRefresh, error, children }: { title: string; subtitle: string; onRefresh: () => void; error: string | null; children: ReactNode }) {
   return (
     <div className="fade-in">
-      <div style={s.headerRow}>
+      <div className="page-head" style={s.headerRow}>
         <div>
           <h1 style={s.title}>{title}</h1>
           <p style={s.subtitle}>{subtitle}</p>
         </div>
-        <button className="btn btn-primary" onClick={onRefresh}>🔄 Refresh</button>
+        <button className="btn btn-ghost" onClick={() => { clearProCache(); onRefresh() }}><RefreshCw size={15} aria-hidden />Refresh</button>
       </div>
-      {error && <div className="card" style={{ marginBottom: 20, borderLeft: '4px solid var(--amber, #d97706)', fontSize: 13 }}>ℹ️ {error} The Connection card on Pro shops says what is missing.</div>}
+      {error && <Notice>{error} The Connection card on Pro shops says what is missing.</Notice>}
       {children}
     </div>
   )

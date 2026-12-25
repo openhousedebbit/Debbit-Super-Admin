@@ -25,7 +25,7 @@ export default function ResetPassword() {
   return (
     <div style={loginStyles.page}>
       <div style={loginStyles.card} className="fade-in">
-        <div style={{ marginBottom: '28px' }}><DebbitLogo size="lg" badgeText="SUPER ADMIN PORTAL" showBadge={true} /></div>
+        <div style={{ marginBottom: '28px' }}><DebbitLogo size="lg" badgeText="Super Admin" showBadge={true} /></div>
         <h1 style={loginStyles.heading}>Set a new password</h1>
         {checking && session === undefined ? <div className="spinner" /> : !session ? (
           <>

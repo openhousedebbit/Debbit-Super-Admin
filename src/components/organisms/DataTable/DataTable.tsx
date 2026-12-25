@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { SearchX } from 'lucide-react'
 import { DataTableProps } from '../../../types'
 import { dataTableStyles } from './DataTable.styles'
 
@@ -110,6 +111,7 @@ export default function DataTable<T extends Record<string, any>>({
           <input
             type="text"
             className="table-search"
+            aria-label={searchPlaceholder}
             placeholder={searchPlaceholder}
             value={query}
             onChange={e => handleSearch(e.target.value)}
@@ -125,7 +127,7 @@ export default function DataTable<T extends Record<string, any>>({
         </div>
       ) : paginated.length === 0 ? (
         <div className="empty-state" style={{ padding: '40px', textAlign: 'center' }}>
-          <div className="empty-icon" style={{ fontSize: '32px', marginBottom: '12px' }}>🔍</div>
+          <div className="empty-icon"><SearchX size={20} aria-hidden /></div>
           <p style={{ color: 'var(--text-secondary)' }}>
             {query ? 'No matching records found for your search.' : 'No data records available.'}
           </p>
@@ -149,7 +151,7 @@ export default function DataTable<T extends Record<string, any>>({
                     )}
                   </th>
                 ))}
-                {actions && <th style={{ width: '180px', textAlign: 'right', whiteSpace: 'nowrap' }}>Actions</th>}
+                {actions && <th style={{ width: '80px' }} aria-label="Actions" />}
               </tr>
             </thead>
             <tbody>

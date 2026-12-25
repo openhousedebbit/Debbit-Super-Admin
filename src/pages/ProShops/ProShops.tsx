@@ -1,3 +1,7 @@
+import { CreditCard, LifeBuoy, Plus, RefreshCw, Sparkles, Store, Users } from 'lucide-react'
+import Notice from '../../components/molecules/Notice'
+import Avatar from '../../components/atoms/Avatar'
+import Mark from '../../components/atoms/Mark'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import DataTable from '../../components/organisms/DataTable/DataTable'
@@ -5,7 +9,7 @@ import StatCard from '../../components/molecules/StatCard'
 import StatusBadge from '../../components/atoms/StatusBadge'
 import ProConnection from '../../components/molecules/ProConnection'
 import { ColumnDef, ProCustomer, ProHealth, ProShopRow, ProSubscription } from '../../types'
-import { PROBLEM_TEXT, PaidState, ProResult, STAGE_TEXT, ago, callPro, callProBilling, callProCrm, fmt, paidState } from '../../lib/pro'
+import { PROBLEM_TEXT, PaidState, ProResult, STAGE_TEXT, ago, callPro, clearProCache, callProBilling, callProCrm, fmt, paidState } from '../../lib/pro'
 import { Attention, attentionFor } from '../../lib/proAttention'
 import { billingStyles as s } from '../Billing/Billing.styles'
 
@@ -62,21 +66,22 @@ export default function ProShops() {
   useEffect(() => { void load() }, [load])
 
   const columns: ColumnDef<Row>[] = [
-    { key: 'name', header: 'Customer', width: '200px', render: r => <span style={{ fontWeight: 700 }}>{r.name}<div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>{r.owner || r.id}{r.country ? ` · ${r.country}` : ''}</div></span> },
+    { key: 'name', header: 'Customer', width: '240px', render: r => <span className="who"><Avatar name={r.name} /><span>{r.name}<div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 }}>{r.card?.owner_name || r.id}{r.country ? ` · ${r.country}` : ''}</div></span></span> },
     { key: 'stage', header: 'Stage', width: '110px', render: r => r.card ? <StatusBadge variant={STAGE_TEXT[r.card.stage].variant}>{STAGE_TEXT[r.card.stage].label}</StatusBadge> : <span style={{ color: 'var(--text-muted)' }}>no card</span> },
     { key: 'status', header: 'Site', width: '90px', render: r => <StatusBadge variant={r.status === 'active' ? 'green' : 'amber'}>{r.status === 'active' ? 'Active' : 'Paused'}</StatusBadge> },
-    { key: 'attention', header: 'Needs attention', width: '200px', render: r => r.attention.length ? <span title={r.attention.map(a => a.text).join('\n')}><StatusBadge variant={r.attention[0].level}>{r.attention.length}</StatusBadge> {r.attention[0].text}</span> : <span style={{ color: 'var(--green)' }}>✓</span> },
+    { key: 'attention', header: 'Needs attention', width: '200px', render: r => r.attention.length ? <span title={r.attention.map(a => a.text).join('\n')} style={{ display: 'block', minWidth: 190, whiteSpace: 'normal' }}><StatusBadge variant={r.attention[0].level}>{r.attention.length}</StatusBadge> {r.attention[0].text}</span> : <Mark state="ok" /> },
     { key: 'paid', header: 'Paid', width: '130px', render: r => r.paid ? <StatusBadge variant={r.paid.variant}>{r.paid.label}</StatusBadge> : '—' },
     { key: 'people_enabled', header: 'People', width: '80px', align: 'right', render: r => fmt(r.people_enabled) },
     { key: 'sales_7', header: 'Sales docs (7d)', width: '120px', align: 'right', render: r => fmt(r.sales_7) },
     { key: 'last_sale', header: 'Last sale', width: '110px', render: r => r.last_sale ?? '—' },
     { key: 'ai_questions', header: 'AI this month', width: '110px', align: 'right', render: r => <>{r.gateway?.ai ? '' : <span style={{ color: 'var(--text-muted)' }}>off · </span>}{fmt(r.ai_questions)}</> },
     { key: 'waiting', header: 'Support waiting', width: '120px', align: 'right', render: r => r.waiting ? <StatusBadge variant="red">{r.waiting}</StatusBadge> : fmt(r.waiting) },
-    { key: 'health', header: 'Site', width: '200px', render: r => {
-      if (!r.figures) return <span style={{ color: 'var(--red)' }}>{PROBLEM_TEXT[r.problem ?? 'unreachable']}</span>
+    { key: 'health', header: 'Server', width: '200px', render: r => {
+      if (!r.figures) return <Mark state="bad">{PROBLEM_TEXT[r.problem ?? 'unreachable']}</Mark>
       const h = r.figures.health
       const backupHours = h.last_backup_at ? (Date.now() - new Date(h.last_backup_at).getTime()) / 3600000 : null
-      return <span>{h.scheduler_on ? '' : '⚠️ scheduler off · '}{backupHours === null ? '⚠️ no backup' : backupHours > 26 ? `⚠️ backup ${ago(h.last_backup_at)}` : `backup ${ago(h.last_backup_at)}`}</span>
+      const late = backupHours === null || backupHours > 26, text = backupHours === null ? 'no backup' : `backup ${ago(h.last_backup_at)}`
+      return <Mark state={late || !h.scheduler_on ? 'warn' : 'ok'}>{h.scheduler_on ? '' : 'scheduler off · '}{text}</Mark>
     } },
   ]
 
@@ -87,60 +92,64 @@ export default function ProShops() {
   const unpaid = rows.filter(r => r.paid && r.paid.rank === 0).length
   const dueSoon = rows.filter(r => r.paid && r.paid.rank === 2).length
   const needs = rows.filter(r => r.attention.some(a => a.level === 'red')).length
-  const shown = rows.filter(r => filter === 'all' ? true : filter === 'attention' ? r.attention.length > 0 : filter === 'not_paid' ? r.paid?.rank === 0
-    : filter === 'ai_on' ? !!r.gateway?.ai : r.card?.stage === filter)
-  const allAttention = rows.flatMap(r => r.attention.map(a => ({ ...a, id: r.id, name: r.name })))
+  const matches = (r: Row, f: Filter) => f === 'all' ? true : f === 'attention' ? r.attention.length > 0 : f === 'not_paid' ? r.paid?.rank === 0
+    : f === 'ai_on' ? !!r.gateway?.ai : r.card?.stage === f
+  const shown = rows.filter(r => matches(r, filter))
+  const allAttention = rows.flatMap(r => r.attention.map(a => ({ ...a, id: r.id, name: r.name }))).sort((a, b) => Number(b.level === 'red') - Number(a.level === 'red'))
 
   return (
     <div className="fade-in">
-      <div style={s.headerRow}>
+      <div className="page-head" style={s.headerRow}>
         <div>
           <h1 style={s.title}>debbit Pro customers</h1>
           <p style={s.subtitle}>Every Pro customer: who they are, whether they have paid, how they use debbit, AI and server health. Shop figures are counts, not records; nothing here changes a shop.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => void load()}>🔄 Refresh</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-ghost" onClick={() => { clearProCache(); void load() }}><RefreshCw size={15} aria-hidden />Refresh</button>
+        </div>
       </div>
 
       <ProConnection result={link} />
 
-      {error && !notConnected && !(link && !link.ok && link.step) && <div className="card" style={{ marginBottom: 20, borderLeft: `4px solid ${notConnected ? 'var(--amber, #d97706)' : 'var(--red)'}`, fontSize: 13 }}>{notConnected ? 'ℹ️' : '⚠️'} {error}</div>}
+      {error && !notConnected && !(link && !link.ok && link.step) && <Notice tone="bad">{error}</Notice>}
 
-      {billingNote && <div className="card" style={{ marginBottom: 20, borderLeft: '4px solid var(--amber, #d97706)', fontSize: 13 }}>ℹ️ Paid or not: {billingNote}</div>}
+      {billingNote && <Notice>Paid or not: {billingNote}</Notice>}
 
-      <div style={{ ...s.kpiGrid, gridTemplateColumns: 'repeat(5, 1fr)' }}>
-        <StatCard title="PRO CUSTOMERS" value={loading ? '…' : rows.length} subtext={`${rows.filter(r => r.status === 'active').length} active · ${needs} need attention`} accentColor={needs ? 'red' : undefined} />
-        <StatCard title="NOT PAID" value={loading ? '…' : unpaid} subtext={`overdue or trial ended · ${dueSoon} due within 7 days`} accentColor={unpaid ? 'red' : 'green'} />
-        <StatCard title="PEOPLE" value={loading ? '…' : totalPeople} subtext="enabled accounts" accentColor="blue" />
-        <StatCard title="AI QUESTIONS" value={loading ? '…' : totalAi} subtext="this month, all shops" accentColor="violet" />
-        <StatCard title="SUPPORT WAITING" value={loading ? '…' : waiting} subtext="requests waiting for debbit" accentColor={waiting ? 'red' : 'green'} />
+      <div className="kpi-grid">
+        <StatCard title="Pro customers" icon={<Store size={17} />} value={loading ? '…' : rows.length} subtext={`${rows.filter(r => r.status === 'active').length} active · ${needs} need attention`} accentColor={needs ? 'red' : undefined} />
+        <StatCard title="Not paid" icon={<CreditCard size={17} />} value={loading ? '…' : unpaid} subtext={`overdue or trial ended · ${dueSoon} due within 7 days`} accentColor={unpaid ? 'red' : 'green'} />
+        <StatCard title="People" icon={<Users size={17} />} value={loading ? '…' : totalPeople} subtext="enabled accounts" accentColor="blue" />
+        <StatCard title="AI questions" icon={<Sparkles size={17} />} value={loading ? '…' : totalAi} subtext="this month, all shops" accentColor="violet" />
+        <StatCard title="Support waiting" icon={<LifeBuoy size={17} />} value={loading ? '…' : waiting} subtext="requests waiting for debbit" accentColor={waiting ? 'red' : 'green'} />
       </div>
 
       {health && (
-        <div className="card" style={{ marginBottom: 24, display: 'flex', gap: 24, flexWrap: 'wrap', fontSize: 13 }}>
+        <div className="card" style={{ marginBottom: 20, display: 'flex', gap: 24, flexWrap: 'wrap', fontSize: 13 }}>
           <div><b>Gateway</b> up {Math.round(health.gateway.uptime_seconds / 3600)}h · {health.gateway.memory_mb} MB{health.gateway.version ? ` · ${health.gateway.version}` : ''}</div>
-          <div><b>Sessions</b> {health.sessions_ok ? '✅' : '❌'}</div>
-          {health.memberships_ok !== null && <div><b>Memberships</b> {health.memberships_ok ? '✅' : '❌'}</div>}
+          <Mark state={health.sessions_ok ? 'ok' : 'bad'}>Sessions</Mark>
+          {health.memberships_ok !== null && <Mark state={health.memberships_ok ? 'ok' : 'bad'}>Memberships</Mark>}
           <div><b>Sites reachable</b> {reachable} of {health.sites.length}{health.sites.length ? ` · slowest ${Math.max(0, ...health.sites.map(x => x.ms ?? 0))} ms` : ''}</div>
         </div>
       )}
 
       {allAttention.length > 0 && (
-        <div className="card" style={{ marginBottom: 24, fontSize: 13 }}>
-          <div style={{ fontWeight: 800, marginBottom: 10 }}>Needs attention ({allAttention.length})</div>
-          {allAttention.slice(0, 15).map((a, i) => (
-            <div key={i} style={{ display: 'flex', gap: 8, padding: '3px 0', alignItems: 'center' }}>
+        <div className="card" style={{ marginBottom: 20, fontSize: 13 }}>
+          <h2 style={{ marginBottom: 8 }}>Needs attention ({allAttention.length})</h2>
+          <div className="rows">
+          {allAttention.slice(0, 5).map((a, i) => (
+            <button type="button" key={i} onClick={() => navigate(`/pro/${a.id}`)}>
+              <Avatar name={a.name} /><span className="grow"><b>{a.name}</b><span>{a.text}</span></span>
               <StatusBadge variant={a.level}>{a.area}</StatusBadge>
-              <button className="btn btn-ghost btn-sm" style={{ padding: 0, fontWeight: 700 }} onClick={() => navigate(`/pro/${a.id}`)}>{a.name}</button>
-              <span>{a.text}</span>
-            </div>
+            </button>
           ))}
-          {allAttention.length > 15 && <div style={{ color: 'var(--text-muted)', marginTop: 6 }}>and {allAttention.length - 15} more: choose "Needs attention" below.</div>}
+          {allAttention.length > 5 && <div style={{ color: 'var(--text-muted)', marginTop: 6 }}>and {allAttention.length - 5} more: choose "Needs attention" below.</div>}
+          </div>
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+      <div className="chips" role="group" aria-label="Show">
         {(Object.keys(FILTER_TEXT) as Filter[]).map(k => (
-          <button key={k} className={filter === k ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'} onClick={() => setFilter(k)}>{FILTER_TEXT[k]}</button>
+          <button type="button" key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{FILTER_TEXT[k]}{!loading && <small>{rows.filter(r => matches(r, k)).length}</small>}</button>
         ))}
       </div>
 

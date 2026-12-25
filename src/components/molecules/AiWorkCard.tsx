@@ -7,8 +7,8 @@ export default function AiWorkCard({ work, note }: { work: ProAiWork | null | un
   const muted = { color: 'var(--text-muted)' }
   if (!work) {
     return (
-      <div className="card" style={{ marginBottom: 24, fontSize: 13 }}>
-        <div style={{ fontWeight: 800, marginBottom: 4 }}>AI work this month</div>
+      <div className="card" style={{ marginBottom: 20, fontSize: 13 }}>
+        <div style={{ fontWeight: 600, marginBottom: 4 }}>AI work this month</div>
         <div style={muted}>{note ?? 'Not available yet: the site needs the latest update (on the VPS: bash infra/vps/update.sh).'}</div>
       </div>
     )
@@ -18,10 +18,10 @@ export default function AiWorkCard({ work, note }: { work: ProAiWork | null | un
   const jobs = Object.entries(work.jobs)
   const cell = { padding: '6px 8px', textAlign: 'right' as const }
   return (
-    <div className="card" style={{ marginBottom: 24, fontSize: 13 }}>
+    <div className="card" style={{ marginBottom: 20, fontSize: 13 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
         <div>
-          <div style={{ fontWeight: 800 }}>AI work this month ({work.month})</div>
+          <div style={{ fontWeight: 600 }}>AI work this month ({work.month})</div>
           <div style={{ fontSize: 12, ...muted }}>What each AI worker did and what happened to it. Anything that changes a record waits for a person's approval.</div>
         </div>
         <div style={{ display: 'flex', gap: 16 }}>
@@ -39,7 +39,7 @@ export default function AiWorkCard({ work, note }: { work: ProAiWork | null | un
           </tr></thead>
           <tbody>{workers.map(([actor, o]) => (
             <tr key={actor} style={{ borderBottom: '1px solid var(--border, #f3f4f6)' }}>
-              <td style={{ padding: '6px 8px', fontWeight: 700 }}>{WORKER_TEXT[actor] ?? actor}</td>
+              <td style={{ padding: '6px 8px', fontWeight: 600 }}>{WORKER_TEXT[actor] ?? actor}</td>
               {OUTCOME_COLUMNS.map(c => <td key={c.key} style={{ ...cell, color: c.key === 'denied' && o[c.key] ? 'var(--red)' : undefined }}>{o[c.key] ? fmt(o[c.key]) : '—'}</td>)}
               <td style={{ ...cell, textAlign: 'left', ...muted }}>{extra(o) || ''}</td>
             </tr>
@@ -56,7 +56,7 @@ export default function AiWorkCard({ work, note }: { work: ProAiWork | null | un
           </tr></thead>
           <tbody>{jobs.map(([job, j]) => (
             <tr key={job} style={{ borderBottom: '1px solid var(--border, #f3f4f6)' }}>
-              <td style={{ padding: '6px 8px', fontWeight: 700 }}>{job.replace(/[_.]/g, ' ')}</td>
+              <td style={{ padding: '6px 8px', fontWeight: 600 }}>{job.replace(/[_.]/g, ' ')}</td>
               <td style={{ padding: '6px 8px' }}>{Object.entries(j.statuses).map(([k, n]) => `${JOB_STATUS_TEXT[k] ?? k} ${n}`).join(' · ')}</td>
               <td style={cell}>{fmt(j.steps)}</td>
               <td style={cell}>${j.cost_usd.toFixed(2)}</td>

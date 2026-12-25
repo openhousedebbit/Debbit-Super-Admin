@@ -1,5 +1,6 @@
-import React, { Component, ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { TriangleAlert, Wrench } from 'lucide-react'
+import React, { Component, ReactNode, Suspense, lazy, useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { isMissingConfig, envUrl, envAnonKey } from './lib/supabase'
 
@@ -9,21 +10,22 @@ import MainLayout from './components/templates/MainLayout/MainLayout'
 // Pages
 import Login from './pages/Login/Login'
 import ResetPassword from './pages/Login/ResetPassword'
-import Dashboard from './pages/Dashboard/Dashboard'
-import Businesses from './pages/Businesses/Businesses'
-import BusinessDetail from './pages/BusinessDetail/BusinessDetail'
-import Users from './pages/Users/Users'
-import Telemetry from './pages/Telemetry/Telemetry'
-import SyncHealth from './pages/SyncHealth/SyncHealth'
-import Billing from './pages/Billing/Billing'
-import ProShops from './pages/ProShops/ProShops'
-import ProShopDetail from './pages/ProShopDetail/ProShopDetail'
+import ChangePassword from './pages/Login/ChangePassword'
+const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard'))
+const Businesses = lazy(() => import('./pages/Businesses/Businesses'))
+const BusinessDetail = lazy(() => import('./pages/BusinessDetail/BusinessDetail'))
+const Users = lazy(() => import('./pages/Users/Users'))
+const Telemetry = lazy(() => import('./pages/Telemetry/Telemetry'))
+const SyncHealth = lazy(() => import('./pages/SyncHealth/SyncHealth'))
+const Billing = lazy(() => import('./pages/Billing/Billing'))
+const ProShops = lazy(() => import('./pages/ProShops/ProShops'))
+const ProShopDetail = lazy(() => import('./pages/ProShopDetail/ProShopDetail'))
 import OldOsOr from './components/molecules/OldOsNotice'
-import ProBusinesses from './pages/ProViews/ProBusinesses'
-import ProUsers from './pages/ProViews/ProUsers'
-import ProUsage from './pages/ProViews/ProUsage'
-import ProSiteHealth from './pages/ProViews/ProSiteHealth'
-import ProBillingAll from './pages/ProViews/ProBillingAll'
+const ProBusinesses = lazy(() => import('./pages/ProViews/ProBusinesses'))
+const ProUsers = lazy(() => import('./pages/ProViews/ProUsers'))
+const ProUsage = lazy(() => import('./pages/ProViews/ProUsage'))
+const ProSiteHealth = lazy(() => import('./pages/ProViews/ProSiteHealth'))
+const ProBillingAll = lazy(() => import('./pages/ProViews/ProBillingAll'))
 
 // ─── Error Boundary ───────────────────────────────────────────────────────────
 
@@ -38,8 +40,8 @@ class ErrorBoundary extends Component<{ children: ReactNode }, EBState> {
       return (
         <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-base)' }}>
           <div style={{ background: 'var(--bg-card)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '14px', padding: '40px', maxWidth: '480px', textAlign: 'center' }}>
-            <div style={{ fontSize: '36px', marginBottom: '16px' }}>⚠️</div>
-            <h2 style={{ color: '#ef4444', fontSize: '18px', marginBottom: '8px' }}>Something went wrong</h2>
+            <div className="empty-icon"><TriangleAlert size={22} aria-hidden /></div>
+            <h2 style={{ color: 'var(--red)', fontSize: '18px', marginBottom: '8px' }}>Something went wrong</h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '20px' }}>{this.state.message}</p>
             <button
               className="btn btn-primary"
@@ -70,8 +72,8 @@ function MissingConfigBanner() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-base)' }}>
       <div style={{ background: 'var(--bg-card)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: '14px', padding: '40px', maxWidth: '580px', textAlign: 'center' }}>
-        <div style={{ fontSize: '40px', marginBottom: '16px' }}>🔧</div>
-        <h2 style={{ color: '#f59e0b', fontSize: '20px', marginBottom: '8px' }}>Supabase Environment Variables Required</h2>
+        <div className="empty-icon"><Wrench size={22} aria-hidden /></div>
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '20px', marginBottom: '8px' }}>Supabase Environment Variables Required</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '13px', lineHeight: 1.7, marginBottom: '16px' }}>
           Please configure your <code style={{ background: 'var(--bg-elevated)', padding: '2px 6px', borderRadius: '4px', color: 'var(--purple-main)' }}>.env.local</code> file in the project root:
         </p>
@@ -87,7 +89,11 @@ VITE_SUPABASE_ANON_KEY=${currentKey}`}
 // ─── Protected Layout (Atomic MainLayout Wrapper) ─────────────────────────────
 
 function ProtectedLayout() {
-  const { session, isSuperAdmin, checking } = useAuth()
+  const { session, isSuperAdmin, checking: checkingAuth } = useAuth()
+  // Once you are let in, a later check never swaps the page for the spinner (that would throw away the page and what you typed).
+  const checking = checkingAuth && !isSuperAdmin
+  const location = useLocation()
+  const navigate = useNavigate()
 
   if (checking) {
     return (
@@ -102,8 +108,12 @@ function ProtectedLayout() {
     return <Navigate to="/login" replace />
   }
 
+  if (location.pathname === '/password') return <ChangePassword onDone={() => navigate('/')} />
+
   return (
     <MainLayout>
+      {/* Each page loads on first visit, so the panel opens fast; the charts library only loads on a customer's page. */}
+      <Suspense fallback={<div style={{ padding: 40, display: 'flex', justifyContent: 'center' }}><div className="spinner" /></div>}>
       <Routes>
         <Route path="/"               element={<Dashboard />} />
         <Route path="/businesses"     element={<OldOsOr pro={<ProBusinesses />}><Businesses /></OldOsOr>} />
@@ -113,9 +123,11 @@ function ProtectedLayout() {
         <Route path="/sync"           element={<OldOsOr pro={<ProSiteHealth />}><SyncHealth /></OldOsOr>} />
         <Route path="/billing"        element={<OldOsOr pro={<ProBillingAll />}><Billing /></OldOsOr>} />
         <Route path="/pro"            element={<ProShops />} />
+        <Route path="/pro/new"        element={<Navigate to="/pro" replace />} />
         <Route path="/pro/:id"        element={<ProShopDetail />} />
         <Route path="*"               element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </MainLayout>
   )
 }

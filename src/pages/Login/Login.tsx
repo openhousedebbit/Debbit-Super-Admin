@@ -42,16 +42,13 @@ export default function Login() {
 
   return (
     <div style={loginStyles.page}>
-      <div style={loginStyles.blobViolet} />
-      <div style={loginStyles.blobPlum} />
-
       <div style={loginStyles.card} className="fade-in">
         <div style={{ marginBottom: '28px' }}>
-          <DebbitLogo size="lg" badgeText="SUPER ADMIN PORTAL" showBadge={true} />
+          <DebbitLogo size="lg" badgeText="Super Admin" showBadge={true} />
         </div>
 
-        <h1 style={loginStyles.heading}>{forgot ? 'Reset your password' : 'Welcome Back'}</h1>
-        <p style={loginStyles.subheading}>{forgot ? 'Type your email. We send a link to set a new password.' : 'Sign in with your platform super-admin credentials.'}</p>
+        <h1 style={loginStyles.heading}>{forgot ? 'Reset your password' : 'Sign in to Super Admin'}</h1>
+        <p style={loginStyles.subheading}>{forgot ? 'Type your email. We send a link to set a new password.' : 'Every debbit Pro customer, their usage and billing.'}</p>
 
         {sent && <div className="alert" style={{ marginBottom: 16, fontSize: 13 }}>If that email has a Super Admin account, a link is on its way. Open it on this computer within one hour.</div>}
 
@@ -59,12 +56,12 @@ export default function Login() {
 
         <form onSubmit={(e) => { void handleSubmit(e) }} style={{ width: '100%' }}>
           <div style={loginStyles.formGroup}>
-            <label style={loginStyles.label} htmlFor="email">Email Address</label>
+            <label style={loginStyles.label} htmlFor="email">Email</label>
             <input
               id="email"
               type="email"
               style={loginStyles.input}
-              placeholder="admin@debbit.io"
+              placeholder="you@company.com"
               value={email}
               onChange={e => setEmail(e.target.value)}
               autoComplete="email"
@@ -94,7 +91,7 @@ export default function Login() {
             style={loginStyles.submitBtn}
             disabled={loading}
           >
-            {loading ? <span className="spinner" style={{ width: '18px', height: '18px', borderWidth: '2px' }} /> : forgot ? 'Send the link' : 'Sign In →'}
+            {loading ? <span className="spinner" style={{ width: '18px', height: '18px', borderWidth: '2px' }} /> : forgot ? 'Send the link' : 'Sign in'}
           </button>
         </form>
 
@@ -104,7 +101,7 @@ export default function Login() {
         </button>
 
         <p style={loginStyles.footnote}>
-          Restricted to authorized debbit OS platform administrators.
+          Restricted to people on the debbit team list.
         </p>
       </div>
     </div>

@@ -1,10 +1,11 @@
+import Notice from '../../components/molecules/Notice'
 import { useCallback, useEffect, useState } from 'react'
 import StatusBadge from '../../components/atoms/StatusBadge'
 import { ProAiConsent, ProCustomer, ProStage } from '../../types'
 import { CONSENT_TEXT, STAGE_TEXT, callProCrm } from '../../lib/pro'
 
 const field = { padding: '6px 8px', fontSize: 13, borderRadius: 6, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', width: '100%' } as const
-const label = { fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 4 } as const
+const label = { fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 } as const
 
 type Form = { business_name: string; owner_name: string; owner_email: string; owner_phone: string; country: string; city: string; industry: string
   stage: ProStage; tags: string; account_manager: string; started_on: string; ai_consent: ProAiConsent; ai_consent_on: string }
@@ -40,16 +41,16 @@ export default function CustomerCard({ shopId, shopName, shopCountry, onLoaded }
     setBusy(false)
   }
 
-  if (notReady) return <div className="card" style={{ marginBottom: 24, borderLeft: '4px solid var(--amber, #d97706)', fontSize: 13 }}>ℹ️ Customer card: {notReady}</div>
+  if (notReady) return <Notice>Customer card: {notReady}</Notice>
 
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setForm(f => ({ ...f, [k]: e.target.value }))
   const stage = STAGE_TEXT[card?.stage ?? 'onboarding']
   const row = (title: string, value: string | null | undefined) => <div style={{ display: 'flex', gap: 8, padding: '3px 0' }}><span style={{ color: 'var(--text-muted)', width: 130 }}>{title}</span><span>{value || '—'}</span></div>
 
   return (
-    <div className="card" style={{ marginBottom: 24, fontSize: 13 }}>
+    <div className="card" style={{ marginBottom: 20, fontSize: 13 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <div style={{ fontWeight: 800 }}>Customer</div>
+        <div style={{ fontWeight: 600 }}>Customer</div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <StatusBadge variant={stage.variant}>{stage.label}</StatusBadge>
           {!editing && <button className="btn" onClick={() => setEditing(true)}>Edit</button>}
@@ -57,7 +58,7 @@ export default function CustomerCard({ shopId, shopName, shopCountry, onLoaded }
       </div>
       {msg && <div style={{ fontSize: 12, color: msg.ok ? 'var(--green)' : 'var(--red)', marginBottom: 10 }}>{msg.text}</div>}
       {!editing ? (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 400px), 1fr))', gap: 16 }}>
           <div>
             {row('Business', card?.business_name ?? shopName)}
             {row('Owner', card?.owner_name)}
@@ -72,7 +73,7 @@ export default function CustomerCard({ shopId, shopName, shopCountry, onLoaded }
             {row('AI consent', `${CONSENT_TEXT[card?.ai_consent ?? 'not_asked']}${card?.ai_consent_on ? ` (${card.ai_consent_on})` : ''}`)}
             {row('Tags', card?.tags.length ? card.tags.join(', ') : null)}
           </div>
-          {card && <div style={{ gridColumn: '1 / -1', fontSize: 11, color: 'var(--text-muted)' }}>Last changed by {card.updated_by} on {new Date(card.updated_at).toLocaleString()}</div>}
+          {card && <div style={{ gridColumn: '1 / -1', fontSize: 12, color: 'var(--text-muted)' }}>Last changed by {card.updated_by} on {new Date(card.updated_at).toLocaleString()}</div>}
         </div>
       ) : (
         <>
@@ -95,7 +96,7 @@ export default function CustomerCard({ shopId, shopName, shopCountry, onLoaded }
             <button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>
             <button className="btn" disabled={busy} onClick={() => { setEditing(false); setForm(formFrom(card, shopName, shopCountry)) }}>Cancel</button>
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8 }}>Kept by debbit only. Nothing here changes the shop. AI consent is a record of what the owner told you; switching AI on still happens on the gateway.</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>Kept by debbit only. Nothing here changes the shop. AI consent is a record of what the owner told you; switching AI on still happens on the gateway.</div>
         </>
       )}
     </div>

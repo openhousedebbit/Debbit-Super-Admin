@@ -1,3 +1,5 @@
+import { CircleCheck } from 'lucide-react'
+import Mark from '../../components/atoms/Mark'
 import { ProHealth } from '../../types'
 import { PROBLEM_TEXT, ProResult } from '../../lib/pro'
 
@@ -26,23 +28,19 @@ export default function ProConnection({ result }: { result: ProResult<ProHealth>
   if (!result) return null
   const checks = connectionChecks(result)
   const allOk = checks.every(c => c.state === 'ok')
-  const icon = (c: Check) => (c.state === 'ok' ? '✅' : c.state === 'missing' ? '❌' : '○')
+  if (allOk) return <div className="notice notice-ok"><CircleCheck size={17} aria-hidden /><div>Connected to debbit Pro (read-only)</div></div>
   return (
-    <div className="card" style={{ marginBottom: 20, fontSize: 13, borderLeft: `4px solid ${allOk ? 'var(--green, #16a34a)' : 'var(--amber, #d97706)'}` }}>
-      <div style={{ fontWeight: 600, marginBottom: allOk ? 0 : 8 }}>
-        {allOk ? '✅ Connected to debbit Pro (read-only)' : 'Connection to debbit Pro: not finished'}
-      </div>
-      {!allOk && (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
+    <div className="card" style={{ marginBottom: 20, fontSize: 13 }}>
+      <h2 style={{ marginBottom: 10 }}>Connection to debbit Pro: not finished</h2>
+      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
           {checks.map(c => (
             <li key={c.label}>
-              {icon(c)} {c.label}
+              <Mark state={c.state === 'ok' ? 'ok' : c.state === 'missing' ? 'bad' : 'none'}>{c.label}</Mark>
               {c.state === 'missing' && c.fix && <div style={{ marginLeft: 22, color: 'var(--text-muted, #6b7280)' }}>{c.fix}</div>}
             </li>
           ))}
         </ul>
-      )}
-      {!allOk && !result.ok && !result.step && <div style={{ marginTop: 8, color: 'var(--text-muted, #6b7280)' }}>{result.error}</div>}
+      {!result.ok && !result.step && <div style={{ marginTop: 8, color: 'var(--text-muted, #6b7280)' }}>{result.error}</div>}
     </div>
   )
 }

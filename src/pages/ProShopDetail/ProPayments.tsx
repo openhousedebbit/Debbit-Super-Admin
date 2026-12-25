@@ -1,10 +1,11 @@
+import Notice from '../../components/molecules/Notice'
 import { useCallback, useEffect, useState } from 'react'
 import StatusBadge from '../../components/atoms/StatusBadge'
 import { ProPayment, ProPaymentMethod, ProSubscription } from '../../types'
 import { METHOD_TEXT, addMonths, callProBilling, paidState } from '../../lib/pro'
 
 const field = { padding: '6px 8px', fontSize: 13, borderRadius: 6, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', width: '100%' } as const
-const label = { fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 4 } as const
+const label = { fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 } as const
 const today = () => new Date().toISOString().slice(0, 10)
 const nextDay = (d: string) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10) }
 // A payment continues from the current paid-until date when the shop is paid ahead, otherwise from the day it paid.
@@ -67,20 +68,20 @@ export default function ProPayments({ shopId, shopName }: { shopId: string; shop
   const state = paidState(sub)
   const setP = (k: keyof Plan) => (e: { target: { value: string } }) => setPlan(p => ({ ...p, [k]: e.target.value }))
 
-  if (notReady) return <div className="card" style={{ marginBottom: 24, borderLeft: '4px solid var(--amber, #d97706)', fontSize: 13 }}>ℹ️ Paid or not: {notReady}</div>
+  if (notReady) return <Notice>Paid or not: {notReady}</Notice>
 
   return (
-    <div className="card" style={{ marginBottom: 24 }}>
+    <div className="card" style={{ marginBottom: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <div style={{ fontWeight: 800 }}>Paid or not</div>
+        <div style={{ fontWeight: 600 }}>Paid or not</div>
         {!loading && <StatusBadge variant={state.variant}>{state.label}</StatusBadge>}
       </div>
       {msg && <div style={{ fontSize: 12, color: msg.ok ? 'var(--green)' : 'var(--red)', marginBottom: 10 }}>{msg.text}</div>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 24 }}>
         <div>
-          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Plan</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Plan</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 10 }}>
             <div><span style={label}>Shop name</span><input style={field} value={plan.shop_name} onChange={setP('shop_name')} /></div>
             <div><span style={label}>Plan</span><input style={field} placeholder="e.g. Pro monthly" value={plan.plan} onChange={setP('plan')} /></div>
             <div><span style={label}>Price per month</span><input style={field} inputMode="decimal" value={plan.price} onChange={setP('price')} /></div>
@@ -91,15 +92,15 @@ export default function ProPayments({ shopId, shopName }: { shopId: string; shop
           <div style={{ marginTop: 10 }}><span style={label}>Notes</span><textarea style={{ ...field, minHeight: 56 }} value={plan.notes} onChange={setP('notes')} /></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
             <button className="btn btn-sm" disabled={busy || loading} onClick={() => void savePlan()}>{busy ? '…' : 'Save plan'}</button>
-            {sub && <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Last changed by {sub.updated_by ?? '—'} on {new Date(sub.updated_at).toLocaleDateString()}</span>}
+            {sub && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Last changed by {sub.updated_by ?? '—'} on {new Date(sub.updated_at).toLocaleDateString()}</span>}
           </div>
         </div>
 
         <div>
-          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Record a payment</div>
+          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Record a payment</div>
           {!sub ? <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Save the plan first.</div> : (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 10 }}>
                 <div><span style={label}>Amount ({sub.currency ?? 'set a currency'})</span><input style={field} inputMode="decimal" placeholder={sub.price ? String(sub.price) : ''} value={pay.amount} onChange={e => setPay(p => ({ ...p, amount: e.target.value }))} /></div>
                 <div><span style={label}>How</span>
                   <select style={field} value={pay.method} onChange={e => setPay(p => ({ ...p, method: e.target.value as ProPaymentMethod }))}>
@@ -116,19 +117,19 @@ export default function ProPayments({ shopId, shopName }: { shopId: string; shop
               </div>
               <div style={{ marginTop: 10 }}><span style={label}>Note</span><input style={field} value={pay.note} onChange={e => setPay(p => ({ ...p, note: e.target.value }))} /></div>
               <button className="btn btn-primary btn-sm" style={{ marginTop: 10 }} disabled={busy || !pay.amount || !sub.currency} onClick={() => void recordPayment()}>{busy ? '…' : 'Record payment'}</button>
-              {!sub.currency && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>Set the plan's currency first.</div>}
+              {!sub.currency && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 6 }}>Set the plan's currency first.</div>}
             </>
           )}
         </div>
       </div>
 
-      <div style={{ fontSize: 13, fontWeight: 700, margin: '18px 0 8px' }}>Payments ({payments.length})</div>
+      <div style={{ fontSize: 13, fontWeight: 600, margin: '18px 0 8px' }}>Payments ({payments.length})</div>
       {payments.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{loading ? 'Loading…' : 'No payments recorded yet.'}</div> : (
         <table style={{ width: '100%', fontSize: 13 }}>
           <thead><tr style={{ color: 'var(--text-muted)', textAlign: 'left' }}><th>Paid on</th><th style={{ textAlign: 'right' }}>Amount</th><th>How</th><th>Covers until</th><th>Reference</th><th>Recorded by</th></tr></thead>
           <tbody>{payments.map(p => (
             <tr key={p.id}><td>{p.paid_on}</td><td style={{ textAlign: 'right' }}>{Number(p.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })} {p.currency}</td>
-              <td>{METHOD_TEXT[p.method] ?? p.method}</td><td>{p.covers_until}</td><td>{p.reference ?? '—'}{p.note ? <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{p.note}</div> : null}</td><td>{p.recorded_by}</td></tr>
+              <td>{METHOD_TEXT[p.method] ?? p.method}</td><td>{p.covers_until}</td><td>{p.reference ?? '—'}{p.note ? <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{p.note}</div> : null}</td><td>{p.recorded_by}</td></tr>
           ))}</tbody>
         </table>
       )}
