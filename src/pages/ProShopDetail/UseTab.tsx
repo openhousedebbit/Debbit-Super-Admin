@@ -2,7 +2,8 @@ import { ReactNode } from 'react'
 import Mark from '../../components/atoms/Mark'
 import { ProUse } from '../../types'
 import { fmt } from '../../lib/pro'
-import { DISTRIBUTION_ROWS, TRANSPORT_ROWS, TYPE_TEXT } from '../../lib/proUse'
+import { DISTRIBUTION_ROWS, TRANSPORT_ROWS } from '../../lib/proUse'
+import { kindLabel } from '../../../supabase/functions/_shared/businessKinds'
 
 const muted = { color: 'var(--text-muted)' }
 const right = { textAlign: 'right' as const }
@@ -32,7 +33,7 @@ export default function UseTab({ use, note }: { use: ProUse | null | undefined; 
         <div style={{ fontWeight: 600, marginBottom: 6 }}>Switched on</div>
         {use.businesses.map(b => (
           <div key={b.name} style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 24px', padding: '6px 0' }}>
-            <span style={{ flex: '1 1 240px' }}>{b.name}<span style={muted}> · {b.type ? TYPE_TEXT[b.type] ?? b.type : 'kind of business not chosen'}</span></span>
+            <span style={{ flex: '1 1 240px' }}>{b.name}<span style={muted}> · {b.type ? kindLabel(b.type) : 'kind of business not chosen'}</span></span>
             {([['Shipments', b.shipments], ['Van sales', b.van_sales], ['Shelves', b.shelves]] as const).map(([label, on]) => (
               on === null ? <span key={label} style={muted}>{label}: not on this site yet</span> : <Mark key={label} state={on ? 'ok' : 'none'}>{label} {on ? 'on' : 'off'}</Mark>
             ))}

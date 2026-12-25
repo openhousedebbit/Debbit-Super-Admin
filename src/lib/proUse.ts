@@ -3,7 +3,9 @@ import type { ProBusinessUse, ProDistributionCounts, ProShopRow, ProTransportCou
 // How each Pro shop uses the transport side (Shipments) and the distributor side (van sales, visits) of debbit Pro.
 // From the gateway's `use` figures (debbitOG docs/SUPER-ADMIN-API.md): counts and switches only.
 
-export const TYPE_TEXT: Record<string, string> = { shop: 'Shop', wholesale: 'Wholesale and distribution', lpg: 'LPG distributor', transport: 'Transport and trucking' }
+const some = (use: ProUse | null | undefined, test: (b: ProBusinessUse) => boolean) => !!use?.businesses.some(test)
+/** Whether a business on the site chose this kind (debbit Pro, Admin, Kind of business). */
+export const chose = (use: ProUse | null | undefined, kind: string) => some(use, b => b.type === kind)
 
 export const TRANSPORT_ROWS: { key: keyof ProTransportCounts; label: string }[] = [
   { key: 'shipments', label: 'Shipments booked' },
@@ -26,14 +28,14 @@ export const DISTRIBUTION_ROWS: { key: keyof ProDistributionCounts; label: strin
   { key: 'cheques', label: 'Post-dated cheques' },
 ]
 
-const some = (use: ProUse | null | undefined, test: (b: ProBusinessUse) => boolean) => !!use?.businesses.some(test)
 /** Set up as a transport business: it chose that kind, or switched Shipments on. */
 export const isTransport = (use: ProUse | null | undefined) => some(use, b => b.type === 'transport' || !!b.shipments)
 /** Set up as a distributor: it chose wholesale or LPG, or switched van sales on. */
 export const isDistributor = (use: ProUse | null | undefined) => some(use, b => b.type === 'wholesale' || b.type === 'lpg' || !!b.van_sales)
 
-/** Short words for lists: Transport, Distributor, both, or nothing. */
+/** Short words for lists: what the shop is and what it uses, for example Pharmacy, or Transport and Distributor. */
 export function kinds(row: ProShopRow): string[] {
   const use = row.figures?.use
-  return [...(isTransport(use) ? ['Transport'] : []), ...(isDistributor(use) ? ['Distributor'] : [])]
+  return [...(isTransport(use) ? ['Transport'] : []), ...(isDistributor(use) ? ['Distributor'] : []),
+    ...(chose(use, 'shop') ? ['Shop'] : []), ...(chose(use, 'pharmacy') ? ['Pharmacy'] : []), ...(chose(use, 'dental') ? ['Dental'] : [])]
 }

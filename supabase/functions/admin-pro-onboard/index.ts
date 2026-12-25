@@ -5,16 +5,18 @@
 // VPS picks it up through pro-onboard-worker and runs debbitOG infra/vps/new-business.sh. Nothing here reaches the server itself.
 // It also starts the customer card (pro_customers, stage "onboarding") when the business has none yet, and logs every change.
 //
-// Body: {op:'list'} | {op:'create', shop_id, name, country, kind, owner_email, owner_name, tax_id?, ai?, offers?}
+// Body: {op:'list'} | {op:'create', shop_id, name, country, kind, owner_email, owner_name, tax_id?, ai?, offers?,
+//          charges_tax? (false: "We don't charge tax"), year_start? ('MM-01', the month the financial year starts)}
 //       | {op:'reveal', id} (the owner's link, once) | {op:'retry', id} (a failed job, again)
 // =============================================================================
 import { CORS_HEADERS, json, requireSuperAdmin, AuthzError } from '../_shared/authz.ts'
+import { kindOf, npwpOk } from '../_shared/businessKinds.ts'
+import { COUNTRIES } from '../_shared/countries.ts'
 
 const SHOP_ID = /^[a-z0-9][a-z0-9-]{1,62}$/
 const EMAIL = /^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-const KINDS = ['shop', 'wholesale', 'lpg']
-const OFFERS: Record<string, string[]> = { shop: [], wholesale: ['van_sales'], lpg: ['lpg_cylinders', 'van_sales'] }
+const YEAR_START = /^(0[1-9]|1[0-2])-01$/
 const NOT_READY = 'The New business table is not in the database yet. Apply migration 20261130180000_pro_business_jobs.sql first.'
 // What the list may show: never the owner's link itself, only whether one is waiting to be seen.
 const LIST = 'id, shop_id, details, status, steps, error, registry, link_seen_by, link_seen_at, attempts, created_by, created_at, claimed_at, finished_at'
@@ -30,20 +32,30 @@ export function checkDetails(b: Record<string, unknown>) {
   const shop_id = text(b.shop_id, 63, 'business id').toLowerCase()
   if (!SHOP_ID.test(shop_id)) throw new Bad('The business id is lowercase letters, digits and hyphens, for example kerala-gas.')
   const kind = text(b.kind, 20, 'kind of business')
-  if (!KINDS.includes(kind)) throw new Bad('Choose the kind of business from the list.')
+  const pack = kindOf(kind)
+  if (!pack) throw new Bad('Choose the kind of business from the list.')
+  // Checked here because the server would only refuse them after the books are made.
+  const country = text(b.country, 60, 'country')
+  if (!Object.hasOwn(COUNTRIES, country)) throw new Bad('Choose the country from the list.')
+  const tax_id = text(b.tax_id, 40, 'tax number', false)
+  if (country === 'Indonesia' && !npwpOk(tax_id)) throw new Bad('An NPWP has 15 or 16 digits. Check the number, or leave it empty.')
+  if (b.year_start !== undefined && b.year_start !== null && b.year_start !== '' && (typeof b.year_start !== 'string' || !YEAR_START.test(b.year_start))) throw new Bad('Choose the month the financial year starts.')
   const owner_email = text(b.owner_email, 254, "owner's email").toLowerCase()
   if (!EMAIL.test(owner_email)) throw new Bad("Check the owner's email.")
   let offers: string[] | undefined
   if (b.offers !== undefined && b.offers !== null) {
-    if (!Array.isArray(b.offers) || !b.offers.every(o => typeof o === 'string' && OFFERS[kind].includes(o))) throw new Bad('Choose only the switches this kind of business offers.')
+    if (!Array.isArray(b.offers) || !b.offers.every(o => typeof o === 'string' && pack.offers.some(x => x.key === o))) throw new Bad('Choose only the switches this kind of business offers.')
     offers = [...new Set(b.offers as string[])]
   }
   return {
     shop_id, kind, owner_email, offers,
     name: text(b.name, 140, 'business name'),
-    country: text(b.country, 60, 'country'),
+    country,
     owner_name: text(b.owner_name, 80, "owner's first name"),
-    tax_id: text(b.tax_id, 40, 'tax number', false),
+    tax_id,
+    charges_tax: b.charges_tax !== false,
+    // The server takes a full date and works out the year that covers today from its day and month.
+    ...(b.year_start ? { year_start: `${new Date().getUTCFullYear()}-${b.year_start}` } : {}),
     ai: b.ai === true,
   }
 }
@@ -79,9 +91,9 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ ok: false, notReady: error.code === '42P01', error: error.code === '42P01' ? NOT_READY : 'The job could not be saved. Try again.' }, 200)
       // The customer card, when this business has none yet (an existing card is never overwritten). Optional: the table may be missing.
       await supabase.from('pro_customers').upsert({ shop_id: d.shop_id, business_name: d.name, owner_name: d.owner_name, owner_email: d.owner_email,
-        country: d.country, industry: d.kind, stage: 'onboarding', ai_consent: d.ai ? 'agreed' : 'not_asked', updated_by: email },
+        country: d.country, industry: kindOf(d.kind)?.label ?? d.kind, stage: 'onboarding', ai_consent: d.ai ? 'agreed' : 'not_asked', updated_by: email },
         { onConflict: 'shop_id', ignoreDuplicates: true })
-      await log('pro_business_create', d.shop_id, { job: data.id, name: d.name, country: d.country, kind: d.kind, ai: d.ai })
+      await log('pro_business_create', d.shop_id, { job: data.id, name: d.name, country: d.country, kind: d.kind, offers: d.offers ?? null, charges_tax: d.charges_tax, ai: d.ai })
       return json({ ok: true, job: { ...data, link_waiting: false } })
     }
     if (body?.op === 'reveal' || body?.op === 'retry') {

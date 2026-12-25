@@ -580,3 +580,16 @@ button.bars-row { cursor: pointer; } button.bars-row:hover { background: var(--b
 .world-list i { width: 10px; height: 10px; border-radius: 50%; }
 .world-list [aria-pressed=true] { border-color: var(--purple-main); }
 .world-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* What kind of business (New business) */
+.kinds { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+.kinds legend { font-size: 15px; font-weight: 600; }
+.kinds h3 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.kinds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+.kinds label { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border-bright); border-radius: var(--r-md); cursor: pointer; }
+.kinds label:hover { background: var(--bg-hover); }
+.kinds label:has(:checked) { border-color: var(--purple-main); background: var(--purple-bg); }
+.kinds label:has(:focus-visible) { outline: 2px solid var(--purple-main); outline-offset: 2px; }
+.kinds input { margin-top: 3px; accent-color: var(--purple-main); }
+.kinds label span { font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
+.kinds label b { display: block; font-size: 13.5px; font-weight: 600; color: var(--text-primary); }

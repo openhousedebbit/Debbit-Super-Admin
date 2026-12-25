@@ -73,7 +73,10 @@ Opening the Pro customers list saves that day's headline counts for each shop on
 
 ### New business (`/pro/new`)
 
-A super admin fills in one form (business name, id, country, kind, owner, tax number, AI agreed). `admin-pro-onboard` saves a job in
+A super admin fills in one form (kind, business name, id, country, financial year, owner, tax number, sales tax or not, AI agreed). The
+six kinds are debbit Pro's own: shop, wholesale, transport, LPG, pharmacy and dental. They live in `supabase/functions/_shared/businessKinds.ts`,
+and the countries ERPNext knows in `_shared/countries.ts`; the page and the function read the same two files. A new kind in debbitOG
+(`debbit_core/business_types/`) needs one entry there, then a redeploy of the function and the page. `admin-pro-onboard` saves a job in
 `pro_business_jobs` (migration `20261130180000_pro_business_jobs.sql`) and starts the customer card. A worker on the Pro VPS (debbitOG
 `infra/vps/onboard-worker.sh`) takes the job through `pro-onboard-worker` with its own key, runs `infra/vps/new-business.sh` and
 reports each step. The page shows the steps and, once, the owner's set-password link (it is then cleared from the table). The website

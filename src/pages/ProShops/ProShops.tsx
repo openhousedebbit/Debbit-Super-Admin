@@ -16,8 +16,8 @@ import { billingStyles as s } from '../Billing/Billing.styles'
 
 type Row = ProShopRow & { people_enabled: number | null; ai_questions: number | null; sales_7: number | null; waiting: number | null; last_sale: string | null; paid: PaidState | null
   card: ProCustomer | null; attention: Attention[]; name: string; owner: string; stage: string; tags: string; country: string; kind: string }
-type Filter = 'all' | 'attention' | 'not_paid' | 'ai_on' | 'transport' | 'distributor' | 'trial' | 'onboarding' | 'live' | 'paused' | 'left'
-const FILTER_TEXT: Record<Filter, string> = { all: 'All', attention: 'Needs attention', not_paid: 'Not paid', ai_on: 'AI on', transport: 'Transport', distributor: 'Distributors', trial: 'Trial', onboarding: 'Onboarding', live: 'Live', paused: 'Paused', left: 'Left' }
+type Filter = 'all' | 'attention' | 'not_paid' | 'ai_on' | 'shop' | 'transport' | 'distributor' | 'health' | 'trial' | 'onboarding' | 'live' | 'paused' | 'left'
+const FILTER_TEXT: Record<Filter, string> = { all: 'All', attention: 'Needs attention', not_paid: 'Not paid', ai_on: 'AI on', shop: 'Shops', distributor: 'Distributors', transport: 'Transport', health: 'Health', trial: 'Trial', onboarding: 'Onboarding', live: 'Live', paused: 'Paused', left: 'Left' }
 
 // debbit Pro shops: one ERPNext site each, read through the Pro gateway. Counts, dates and statuses only; nothing here changes a shop.
 export default function ProShops() {
@@ -96,7 +96,7 @@ export default function ProShops() {
   const dueSoon = rows.filter(r => r.paid && r.paid.rank === 2).length
   const needs = rows.filter(r => r.attention.some(a => a.level === 'red')).length
   const matches = (r: Row, f: Filter) => f === 'all' ? true : f === 'attention' ? r.attention.length > 0 : f === 'not_paid' ? r.paid?.rank === 0
-    : f === 'ai_on' ? !!r.gateway?.ai : f === 'transport' ? r.kind.includes('Transport') : f === 'distributor' ? r.kind.includes('Distributor') : r.card?.stage === f
+    : f === 'ai_on' ? !!r.gateway?.ai : f === 'transport' ? r.kind.includes('Transport') : f === 'distributor' ? r.kind.includes('Distributor') : f === 'shop' ? r.kind.includes('Shop') : f === 'health' ? /Pharmacy|Dental/.test(r.kind) : r.card?.stage === f
   const shown = rows.filter(r => matches(r, filter))
   const allAttention = rows.flatMap(r => r.attention.map(a => ({ ...a, id: r.id, name: r.name }))).sort((a, b) => Number(b.level === 'red') - Number(a.level === 'red'))
 
