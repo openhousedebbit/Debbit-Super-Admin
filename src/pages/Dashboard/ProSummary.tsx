@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BellRing, CircleCheck, CreditCard, Sparkles, Store, Wallet } from 'lucide-react'
 import StatCard from '../../components/molecules/StatCard'
@@ -11,6 +11,9 @@ import PaidDonut from '../../components/charts/PaidDonut'
 import { ProCustomer, ProShopRow, ProSubscription } from '../../types'
 import { PROBLEM_TEXT, ago, callPro, callProBilling, callProCrm, paidState } from '../../lib/pro'
 import { attentionFor } from '../../lib/proAttention'
+
+// The land outlines are 50 KB, so the map comes after the page's own figures.
+const WorldMap = lazy(() => import('./WorldMap'))
 
 type Summary = { month: string; received: Record<string, number>; payments: number }
 type Measure = 'documents' | 'sign_ins'
@@ -56,7 +59,8 @@ export default function ProSummary() {
   const notPaid = paid ? paid.filter(p => p.rank === 0).length : null
   const ai = list.reduce((n, r) => n + (r.figures?.ai_this_month.questions ?? 0), 0)
   const aiOn = list.filter(r => r.gateway?.ai).length
-  const attention = list.map(r => ({ r, a: attentionFor(r, subs ? subs.get(r.id) ?? null : undefined, cards.get(r.id) ?? null) })).filter(x => x.a.some(a => a.level === 'red'))
+  const looked = list.map(r => ({ r, a: attentionFor(r, subs ? subs.get(r.id) ?? null : undefined, cards.get(r.id) ?? null) }))
+  const attention = looked.filter(x => x.a.some(a => a.level === 'red'))
   const received = money ? Object.entries(money.received).map(([c, v]) => `${c} ${v.toLocaleString()}`).join(' + ') || '0' : '—'
   const counted = list.filter(r => r.figures?.daily?.length).length
   const unit = measure === 'documents' ? 'documents' : 'sign-ins'
@@ -99,6 +103,10 @@ export default function ProSummary() {
         <StatCard title="AI questions" icon={<Sparkles size={17} />} value={loading ? '…' : ai} subtext={`this month, AI on for ${aiOn}`} />
         <StatCard title="Need attention" icon={<BellRing size={17} />} value={loading ? '…' : attention.length} subtext="something red on their page" accentColor={attention.length ? 'red' : 'green'} />
       </div>
+
+      {list.length > 0 && <Suspense fallback={null}>
+        <WorldMap onOpen={id => navigate(`/pro/${id}`)} shops={looked.map(({ r, a }) => ({ id: r.id, name: nameOf(r), attention: a, countries: [...new Set((r.figures?.businesses ?? []).flatMap(b => b.country ? [b.country] : []))] }))} />
+      </Suspense>}
 
       <div className="home-trio">
         <section className="card">

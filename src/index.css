@@ -568,3 +568,28 @@ button.bars-row { cursor: pointer; } button.bars-row:hover { background: var(--b
 
 .table-wrap th, .table-wrap td { white-space: nowrap; }
 :where(.btn) { background: var(--bg-elevated); color: var(--text-primary); }
+
+/* Where customers are (WorldMap.tsx) */
+.world { position: relative; overflow: hidden; border-radius: var(--r-md); background: var(--bg-elevated); }
+.world svg { display: block; width: 100%; aspect-ratio: 2.2; }
+.world path { fill: var(--border-bright); stroke: var(--bg-card); stroke-width: .6px; vector-effect: non-scaling-stroke; }
+.world-dot { position: absolute; transform: translate(-50%, -50%); padding: 0 6px; border: 2px solid #fff; border-radius: 99px; font-size: 12.5px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 5px rgba(0, 0, 0, .35); }
+.world-dot[aria-pressed=true] { outline: 3px solid var(--purple-main); outline-offset: 2px; z-index: 1; }
+.world-red { background: #c22f3d; color: #fff; } .world-amber { background: #e0a02b; color: #1a1726; } .world-green { background: #0b7a55; color: #fff; }
+.world-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.world-list i { width: 10px; height: 10px; border-radius: 50%; }
+.world-list [aria-pressed=true] { border-color: var(--purple-main); }
+.world-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* What kind of business (New business) */
+.kinds { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+.kinds legend { font-size: 15px; font-weight: 600; }
+.kinds h3 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.kinds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+.kinds label { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border-bright); border-radius: var(--r-md); cursor: pointer; }
+.kinds label:hover { background: var(--bg-hover); }
+.kinds label:has(:checked) { border-color: var(--purple-main); background: var(--purple-bg); }
+.kinds label:has(:focus-visible) { outline: 2px solid var(--purple-main); outline-offset: 2px; }
+.kinds input { margin-top: 3px; accent-color: var(--purple-main); }
+.kinds label span { font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
+.kinds label b { display: block; font-size: 13.5px; font-weight: 600; color: var(--text-primary); }

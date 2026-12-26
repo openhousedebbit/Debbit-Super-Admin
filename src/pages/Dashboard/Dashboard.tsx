@@ -44,7 +44,9 @@ function ProHome() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button className="btn btn-primary" onClick={() => navigate('/pro/new')}><Plus size={15} aria-hidden />New business</button>
           <button className="btn btn-ghost" onClick={() => navigate('/telemetry')}>Usage</button>
+          <button className="btn btn-ghost" onClick={() => navigate('/team')}>Team</button>
         </div>
       </div>
       <ProSummary />

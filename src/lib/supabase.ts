@@ -1,15 +1,15 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 
-// The debbit Supabase project (the single canonical one — see docs/SUPABASE.md in the main repo).
+// Super Admin's own Supabase project (FINFLOW organisation, set up 1 Dec 2026). Not debbit Go's project.
 // The anon key is PUBLIC by design (it ships in every page's JavaScript; row-level security is what
 // protects the data), so a built-in copy is safe. It is only used when the configured value is
 // missing or malformed — e.g. someone pasted the masked "eyJhbGci•••••" text from a dashboard into
 // the host's environment variables, which silently breaks every request.
-const BUILTIN_URL = 'https://pzhwkjrznchbjdsdofsp.supabase.co'
+const BUILTIN_URL = 'https://cajsxfxpxppevfkxaxdt.supabase.co'
 const BUILTIN_ANON_KEY = [
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
-  'eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6aHdranJ6bmNoYmpkc2RvZnNwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU0MjYyOTgsImV4cCI6MjEwMTAwMjI5OH0',
-  'CeOeJO3TCqhVO0SqxdbuZxjOQRDT7zFQGhIXhmWgIl8',
+  'eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNhanN4ZnhweHBwZXZma3hheGR0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1NjUxNjksImV4cCI6MjA4ODE0MTE2OX0',
+  'dEWj-XOg8NRAKfCLAFA1TgTrNzA5_EMTjkVzQsHlIcs',
 ].join('.')
 
 const JWT_RE = /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
@@ -29,8 +29,11 @@ const configuredKey = (
   ''
 ) as string
 
-export const envUrl = URL_RE.test(configuredUrl.trim()) ? configuredUrl.trim() : BUILTIN_URL
-export const envAnonKey = JWT_RE.test(configuredKey.trim()) ? configuredKey.trim() : BUILTIN_ANON_KEY
+// debbit Go's project (pzhwkjrznchbjdsdofsp) is never Super Admin's: a host still configured with it gets the built-in project.
+const GO_REF = 'pzhwkjrznchbjdsdofsp'
+const useConfigured = URL_RE.test(configuredUrl.trim()) && JWT_RE.test(configuredKey.trim()) && !configuredUrl.includes(GO_REF) && !configuredKey.includes('InB6aHdranJ6bmNoYmpkc2RvZnNw')
+export const envUrl = useConfigured ? configuredUrl.trim() : BUILTIN_URL
+export const envAnonKey = useConfigured ? configuredKey.trim() : BUILTIN_ANON_KEY
 
 // Kept for callers that show a "configuration missing" screen; with the built-in values this
 // is now only true if someone deliberately blanks them in code.

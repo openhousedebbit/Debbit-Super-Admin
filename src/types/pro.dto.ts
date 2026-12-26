@@ -39,6 +39,19 @@ export interface ProShopFigures {
   country_apps?: string[]
   problems_7_days?: { errors: number | null; failed_emails: number | null }
   daily?: ProDay[]
+  // Transport and distribution use (debbitOG, 22 Dec 2026); missing on sites without that update.
+  use?: ProUse | null
+}
+
+// A count is null when the site does not have that part yet.
+export interface ProBusinessUse { name: string; type: string | null; shipments: boolean | null; van_sales: boolean | null; shelves: boolean | null }
+type Count<K extends string> = Record<K, number | null>
+export type ProTransportCounts = Count<'shipments' | 'consignment_notes' | 'loads' | 'on_a_truck' | 'delivered' | 'trips' | 'booking_requests' | 'freight_bills' | 'driver_money'>
+export type ProDistributionCounts = Count<'sales_orders' | 'deliveries' | 'delivery_trips' | 'van_loads' | 'van_sales' | 'visits' | 'cheques'>
+export interface ProUse {
+  businesses: ProBusinessUse[]
+  transport: { set_up: Count<'own_trucks' | 'hired_trucks' | 'drivers' | 'priced_routes'>; last_7_days: ProTransportCounts; last_30_days: ProTransportCounts }
+  distribution: { set_up: Count<'vans' | 'visit_plans' | 'supplier_schemes' | 'free_goods_offers'>; last_7_days: ProDistributionCounts; last_30_days: ProDistributionCounts }
 }
 
 export interface ProSetup {
@@ -49,8 +62,8 @@ export interface ProSetup {
 export interface ProAiRules {
   paused: boolean
   version: number
-  // Capability ids ticked per AI identity, e.g. {"ai:assistant": ["customers.list", ...]}
-  ticked: Record<string, string[]>
+  // Capability ids ticked per AI worker and mode, e.g. {"ai:assistant": {"OBSERVE": ["customers.list", ...]}}. Older sites send the ids alone.
+  ticked: Record<string, string[] | Record<string, string[]>>
   approvers: number
 }
 
@@ -59,7 +72,6 @@ export interface ProDay { date: string; documents: number; sign_ins: number }
 export interface ProRecentDoc {
   kind: string
   date: string | null
-  by: string
   state: 'in force' | 'cancelled'
   at: string | null
 }

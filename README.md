@@ -70,3 +70,27 @@ it never changes a shop. Its only link to Pro is the gateway's read-only admin f
 
 Opening the Pro customers list saves that day's headline counts for each shop once in `pro_snapshots` (migration
 `20261107190000_pro_snapshots.sql`, counts only). Nothing polls the shops. The customer page draws 90-day lines from these rows.
+
+### New business (`/pro/new`)
+
+A super admin fills in one form (kind, business name, id, country, financial year, owner, tax number, sales tax or not, AI agreed). The
+six kinds are debbit Pro's own: shop, wholesale, transport, LPG, pharmacy and dental. They live in `supabase/functions/_shared/businessKinds.ts`,
+and the countries ERPNext knows in `_shared/countries.ts`; the page and the function read the same two files. A new kind in debbitOG
+(`debbit_core/business_types/`) needs one entry there, then a redeploy of the function and the page. `admin-pro-onboard` saves a job in
+`pro_business_jobs` (migration `20261130180000_pro_business_jobs.sql`) and starts the customer card. A worker on the Pro VPS (debbitOG
+`infra/vps/onboard-worker.sh`) takes the job through `pro-onboard-worker` with its own key, runs `infra/vps/new-business.sh` and
+reports each step. The page shows the steps and, once, the owner's set-password link (it is then cleared from the table). The website
+never reaches the server; the server only calls out.
+
+**Kind of business** on a customer's page changes the kind of an existing business, and is the only place that can: debbit Pro shows the
+kind but has no button for it. `admin-pro-onboard` (`op: 'kind'`) asks the Pro gateway which site the business is on and saves a job
+with `details.op = 'kind'`; the same worker runs `infra/vps/change-kind.sh`. Update the Pro server before using it: an older worker does
+not know this job. Nothing the business recorded is removed.
+
+To switch it on:
+
+1. Apply the migration in the Super Admin Supabase project.
+2. Deploy both functions: `supabase functions deploy admin-pro-onboard` and `supabase functions deploy pro-onboard-worker --no-verify-jwt`
+   (the worker has no Supabase login; its key is the check).
+3. Make a key (`openssl rand -hex 32`) and set it as the Edge Function secret `PRO_ONBOARD_WORKER_KEY`, and on the VPS as described
+   in debbitOG `docs/NEW-BUSINESS.md`.

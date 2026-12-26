@@ -11,6 +11,8 @@ import MainLayout from './components/templates/MainLayout/MainLayout'
 import Login from './pages/Login/Login'
 import ResetPassword from './pages/Login/ResetPassword'
 import ChangePassword from './pages/Login/ChangePassword'
+const Team = lazy(() => import('./pages/Team/Team'))
+import { callTeam } from './lib/pro'
 const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard'))
 const Businesses = lazy(() => import('./pages/Businesses/Businesses'))
 const BusinessDetail = lazy(() => import('./pages/BusinessDetail/BusinessDetail'))
@@ -19,6 +21,7 @@ const Telemetry = lazy(() => import('./pages/Telemetry/Telemetry'))
 const SyncHealth = lazy(() => import('./pages/SyncHealth/SyncHealth'))
 const Billing = lazy(() => import('./pages/Billing/Billing'))
 const ProShops = lazy(() => import('./pages/ProShops/ProShops'))
+const ProNewBusiness = lazy(() => import('./pages/ProNewBusiness/ProNewBusiness'))
 const ProShopDetail = lazy(() => import('./pages/ProShopDetail/ProShopDetail'))
 import OldOsOr from './components/molecules/OldOsNotice'
 const ProBusinesses = lazy(() => import('./pages/ProViews/ProBusinesses'))
@@ -94,6 +97,15 @@ function ProtectedLayout() {
   const checking = checkingAuth && !isSuperAdmin
   const location = useLocation()
   const navigate = useNavigate()
+  // Someone added from the Team page signs in with a one-time password and must choose their own before anything else.
+  const [mustChange, setMustChange] = useState<boolean | null>(null)
+  const email = session?.user?.email
+  useEffect(() => {
+    if (!email || !isSuperAdmin) return
+    let live = true
+    void callTeam<{ must_change_password: boolean }>({ op: 'me' }).then(r => { if (live) setMustChange(r.ok ? r.data.must_change_password : false) })
+    return () => { live = false }
+  }, [email, isSuperAdmin])
 
   if (checking) {
     return (
@@ -108,7 +120,8 @@ function ProtectedLayout() {
     return <Navigate to="/login" replace />
   }
 
-  if (location.pathname === '/password') return <ChangePassword onDone={() => navigate('/')} />
+  if (mustChange) return <ChangePassword firstTime onDone={() => setMustChange(false)} />
+  if (location.pathname === '/password') return <ChangePassword firstTime={false} onDone={() => navigate('/')} />
 
   return (
     <MainLayout>
@@ -123,8 +136,9 @@ function ProtectedLayout() {
         <Route path="/sync"           element={<OldOsOr pro={<ProSiteHealth />}><SyncHealth /></OldOsOr>} />
         <Route path="/billing"        element={<OldOsOr pro={<ProBillingAll />}><Billing /></OldOsOr>} />
         <Route path="/pro"            element={<ProShops />} />
-        <Route path="/pro/new"        element={<Navigate to="/pro" replace />} />
+        <Route path="/pro/new"        element={<ProNewBusiness />} />
         <Route path="/pro/:id"        element={<ProShopDetail />} />
+        <Route path="/team"           element={<Team />} />
         <Route path="*"               element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>

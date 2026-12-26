@@ -16,18 +16,20 @@ const NAV: NavItem[] = [
   { to: '/pro',         label: 'Pro customers', about: 'debbit Pro', icon: Store },
 ]
 
-// The menu for debbit Pro (the old debbit OS pages off): customers first, then usage and servers.
+// The menu for debbit Pro (the old debbit OS pages off): customers first, then usage and servers, then the team.
 const PRO_NAV: NavItem[] = [
   { to: '/',            label: 'Today',          about: 'Every customer at a glance', icon: House },
   { to: '/pro',         label: 'Customers',      about: 'Every Pro business',        icon: Store, group: 'Customers' },
+  { to: '/pro/new',     label: 'New business',   about: 'Add a customer and owner',  icon: Plus },
   { to: '/users',       label: 'People',         about: 'Who signs in to each shop', icon: Users },
   { to: '/billing',     label: 'Billing',        about: 'Paid or not',               icon: CreditCard },
   { to: '/telemetry',   label: 'Usage',          about: 'Activity and AI per customer', icon: Activity, group: 'Platform' },
   { to: '/sync',        label: 'Site health',    about: 'Disk, backups, errors',     icon: HeartPulse },
+  { to: '/team',        label: 'Team',           about: 'Who can sign in here',      icon: ShieldCheck },
 ]
 
-// A customer's own page (/pro/some-shop) keeps Customers lit.
-const isOpen = (to: string, path: string) => to === '/pro' ? path === '/pro' || path.startsWith('/pro/') : to === '/' ? path === '/' : path.startsWith(to)
+// A customer's own page (/pro/some-shop) keeps Customers lit; New business is its own page.
+const isOpen = (to: string, path: string) => to === '/pro' ? path === '/pro' || (path.startsWith('/pro/') && path !== '/pro/new') : to === '/' ? path === '/' : path.startsWith(to)
 
 export default function Sidebar({ open }: { open: boolean }) {
   const { pathname } = useLocation()
@@ -46,7 +48,7 @@ export default function Sidebar({ open }: { open: boolean }) {
     if (oldOsConnected) void fetchCounts()
   }, [])
 
-  const items = oldOsConnected ? NAV.map(item =>
+  const items = oldOsConnected ? [...NAV, PRO_NAV[PRO_NAV.length - 1]].map(item =>
     item.to === '/businesses' ? { ...item, badge: businessCount !== null ? `${businessCount} active` : '…' }
       : item.to === '/users' ? { ...item, badge: userCount !== null ? String(userCount) : '…' } : item) : PRO_NAV
 

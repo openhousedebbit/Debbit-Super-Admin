@@ -7,10 +7,13 @@ import { estimateUsd, fmt } from '../../lib/pro'
 import { billingStyles as s } from '../Billing/Billing.styles'
 import AiWorkCard from '../../components/molecules/AiWorkCard'
 import { addWork } from '../../lib/aiWork'
+import { isDistributor, isTransport, kinds } from '../../lib/proUse'
 import { ProPage, muted, shopName, useProShops } from './shared'
 
 type ShopRow = { id: string; name: string; calls: number; sales7: number | null; sales30: number | null; bills30: number | null; payments30: number | null; journals30: number | null
   ai: number | null; aiUsd: number | null; support: number | null }
+type SideRow = { id: string; name: string; kind: string; shipments: number | null; trips: number | null; delivered: number | null; bills: number | null; trucks: number | null
+  orders: number | null; deliveries: number | null; vanSales: number | null; visits: number | null }
 type AiRow = { key: string; business: string; month: string; task: string; model: string; calls: number; tokens: number; usd: number | null }
 
 // How each Pro shop uses debbit: documents made, AI questions and their estimated cost, support requests. Counts only.
@@ -50,6 +53,20 @@ export default function ProUsage() {
     { key: 'tokens', header: 'Tokens', width: '110px', align: 'right', render: r => fmt(r.tokens) },
     { key: 'usd', header: 'Cost (est.)', width: '100px', align: 'right', render: r => usd(r.usd) },
   ]
+  // Only the customers set up for transport or distribution; the rest would be a row of zeros.
+  const sides: SideRow[] = shops.filter(r => isTransport(r.figures?.use) || isDistributor(r.figures?.use)).map(r => {
+    const { transport: t, distribution: d } = r.figures!.use!, t30 = t.last_30_days, d30 = d.last_30_days
+    const trucks = t.set_up.own_trucks === null ? null : t.set_up.own_trucks + (t.set_up.hired_trucks ?? 0)
+    return { id: r.id, name: shopName(r), kind: kinds(r).join(' and '), shipments: t30.shipments, trips: t30.trips, delivered: t30.delivered, bills: t30.freight_bills, trucks,
+      orders: d30.sales_orders, deliveries: d30.deliveries, vanSales: d30.van_sales, visits: d30.visits }
+  })
+  const reporting = shops.filter(r => r.figures?.use).length
+  const count = (key: keyof SideRow & string, header: string): ColumnDef<SideRow> => ({ key, header, width: '100px', align: 'right', render: r => fmt(r[key] as number | null) })
+  const sideCols: ColumnDef<SideRow>[] = [
+    { key: 'name', header: 'Business', width: '200px', render: r => <span style={{ fontWeight: 600 }}>{r.name}<div style={{ fontSize: 12, ...muted, fontWeight: 400 }}>{r.kind}</div></span> },
+    count('trucks', 'Trucks now'), count('shipments', 'Shipments'), count('trips', 'Trips'), count('delivered', 'Delivered'), count('bills', 'Freight bills'),
+    count('orders', 'Sales orders'), count('deliveries', 'Deliveries'), count('vanSales', 'Van sales'), count('visits', 'Visits'),
+  ]
   const sum = (k: keyof ShopRow) => rows.reduce((n, r) => n + (typeof r[k] === 'number' ? (r[k] as number) : 0), 0)
   const top = (k: 'sales30' | 'calls') => rows.map(r => ({ id: r.id, name: r.name, value: r[k] ?? 0 })).filter(r => r.value > 0).sort((a, b) => b.value - a.value).slice(0, 8)
   return (
@@ -65,6 +82,8 @@ export default function ProUsage() {
       </div>}
       <AiWorkCard work={addWork(shops.map(r => detail[r.id]?.ai_work))} note={loading ? 'Loading…' : undefined} />
       <DataTable title="By business" columns={shopCols} data={rows} loading={loading} searchPlaceholder="Search business…" rowKey={r => r.id} />
+      <div style={{ height: 24 }} />
+      <DataTable title={`Transport and distribution (${sides.length})`} subtitle={`Last 30 days, for customers set up as a transporter or distributor. ${reporting} of ${shops.length} customers send these figures.`} columns={sideCols} data={sides} loading={loading} searchPlaceholder="Search business…" rowKey={r => r.id} />
       <div style={{ height: 24 }} />
       <DataTable title={`AI use by month (${ai.length})`} subtitle="Last 6 months, per AI job and model" columns={aiCols} data={ai} loading={loading} searchPlaceholder="Search business, job, model…" rowKey={r => r.key} />
     </ProPage>
