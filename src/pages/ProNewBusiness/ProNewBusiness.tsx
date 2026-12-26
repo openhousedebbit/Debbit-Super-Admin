@@ -39,7 +39,7 @@ export default function ProNewBusiness() {
 
   const load = useCallback(async () => {
     const r = await callProOnboard<{ jobs: ProBusinessJob[] }>({ op: 'list' })
-    if (r.ok) { setJobs(r.data.jobs); setNotReady(null) } else if (r.notReady) { setNotReady(r.error) } else { setMsg({ ok: false, text: r.error }) }
+    if (r.ok) { setJobs(r.data.jobs.filter(j => !j.details.op)); setNotReady(null) } else if (r.notReady) { setNotReady(r.error) } else { setMsg({ ok: false, text: r.error }) }
   }, [])
   useEffect(() => { void load() }, [load])
   // While a job is waiting or running, look again every 10 seconds.

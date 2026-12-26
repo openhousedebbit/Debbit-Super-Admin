@@ -17,6 +17,7 @@ import ProPayments from './ProPayments'
 import CustomerCard from './CustomerCard'
 import Notes from './Notes'
 import UseTab from './UseTab'
+import KindCard from './KindCard'
 
 const TASK: Record<string, string> = { ask: 'Ask debbit', draft: 'Reminder drafts', classify: 'Bank suggestions', extract: 'Reading documents', reason: 'Harder questions', escalate: 'Escalations' }
 const IDENTITY: Record<string, string> = { 'ai:assistant': 'Ask debbit may read', 'ai:collections': 'Collections may draft', 'ai:bank': 'Bank matching may suggest', 'ai:bookkeeper': 'Bookkeeper may prepare for approval' }
@@ -141,6 +142,7 @@ export default function ProShopDetail() {
           ))}
         </div>
         <CustomerCard shopId={id} shopName={f?.businesses[0]?.name ?? ''} shopCountry={f?.businesses[0]?.country ?? ''} onLoaded={onCard} />
+        {f && <KindCard shopId={id} businesses={f.businesses.map(b => ({ name: b.name, type: f.use?.businesses.find(u => u.name === b.name)?.type }))} />}
         {f && <div className="duo">
           {card2('Businesses on this site', f.businesses.map(b => <div key={b.name} style={{ padding: '3px 0' }}>{b.name} <span style={{ color: 'var(--text-muted)' }}>· {b.country ?? '—'} · {b.currency ?? '—'} · since {b.created ? new Date(b.created).toLocaleDateString() : '—'}</span></div>))}
           {card2('Setup', f.setup ? <>

@@ -141,7 +141,7 @@ export const NOTE_KIND_TEXT: Record<string, string> = { note: 'Note', call: 'Cal
 // New business jobs, through the admin-pro-onboard Edge Function (super_admins checked there). The VPS worker runs each one.
 export type ProJobStep = { step: string; state: string; error?: string }
 export type ProBusinessJob = { id: string; shop_id: string; status: 'queued' | 'running' | 'done' | 'failed'; steps: ProJobStep[]; error: string | null
-  details: { name: string; country: string; kind: string; owner_email: string; owner_name: string; tax_id: string; ai: boolean; offers?: string[] }
+  details: { name: string; country: string; kind: string; owner_email: string; owner_name: string; tax_id: string; ai: boolean; offers?: string[]; op?: 'kind' }
   registry: { site: string } | null; link_waiting: boolean; link_seen_by: string | null; link_seen_at: string | null; attempts: number
   created_by: string; created_at: string; claimed_at: string | null; finished_at: string | null }
 

@@ -82,6 +82,11 @@ and the countries ERPNext knows in `_shared/countries.ts`; the page and the func
 reports each step. The page shows the steps and, once, the owner's set-password link (it is then cleared from the table). The website
 never reaches the server; the server only calls out.
 
+**Kind of business** on a customer's page changes the kind of an existing business, and is the only place that can: debbit Pro shows the
+kind but has no button for it. `admin-pro-onboard` (`op: 'kind'`) asks the Pro gateway which site the business is on and saves a job
+with `details.op = 'kind'`; the same worker runs `infra/vps/change-kind.sh`. Update the Pro server before using it: an older worker does
+not know this job. Nothing the business recorded is removed.
+
 To switch it on:
 
 1. Apply the migration in the Super Admin Supabase project.
